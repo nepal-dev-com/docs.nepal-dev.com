@@ -4,8 +4,8 @@ description: "What could make nepali-number harmful to the applications that ins
 ---
 
 - **Status:** Current
-- **Last updated:** 2026-11-15
-- **Related ADRs:** [ADR-0005](../adr/ADR-0005-security-as-a-standing-practice.mdx), [ADR-0009](../adr/ADR-0009-package-invariants.mdx), [ADR-0012](../adr/ADR-0012-read-every-number-once-exactly.mdx), [ADR-0019](../adr/ADR-0019-add-github-community-files-dependabot-and-codeql.mdx), [ADR-0020](../adr/ADR-0020-release-with-release-please-and-npm-trusted-publishing.mdx)
+- **Last updated:** 2026-12-04
+- **Related ADRs:** [ADR-0005](../adr/ADR-0005-security-as-a-standing-practice.mdx), [ADR-0009](../adr/ADR-0009-package-invariants.mdx), [ADR-0012](../adr/ADR-0012-read-every-number-once-exactly.mdx), [ADR-0019](../adr/ADR-0019-add-github-community-files-dependabot-and-codeql.mdx), [ADR-0020](../adr/ADR-0020-release-with-release-please-and-npm-trusted-publishing.mdx), [ADR-0021](../adr/ADR-0021-release-from-a-manual-run-with-a-chosen-bump-and-written-notes.mdx)
 
 > Snapshot of the package as it stands today. Edit in place; never record what changed.
 
@@ -56,10 +56,13 @@ flowchart LR
 | Threat | How | Control today | Gap |
 |---|---|---|---|
 | Malicious runtime dependency | A dependency (or its dependency) is compromised | **No runtime dependencies** (§6.1); a new one needs an ADR | — |
-| Compromised dev dependency | A build tool runs code on maintainer or CI machines, or injects into `dist/` | Four dev dependencies, lockfile committed, `--frozen-lockfile` in CI. Dependabot proposes updates weekly, at least 7 days old; the owner reviews the lockfile diff and merges by hand. A major version, and any `tsdown` 0.x minor, needs its own ADR ([ADR-0019](../adr/ADR-0019-add-github-community-files-dependabot-and-codeql.mdx)) | `@types/bun` is `latest` in `package.json` (the lockfile fixes what is installed), and Dependabot ignores it. CI installs the Bun version in `.bun-version`. A compromised dev dependency would still run in the `publish` job before the publish step |
+| Compromised dev dependency | A build tool runs code on maintainer or CI machines, or injects into `dist/` | Four dev dependencies, lockfile committed, `--frozen-lockfile` in CI. Dependabot proposes updates weekly, at least 7 days old; the owner reviews the lockfile diff and merges by hand. A major version, and any `tsdown` 0.x minor, needs its own ADR ([ADR-0019](../adr/ADR-0019-add-github-community-files-dependabot-and-codeql.mdx)) | `@types/bun` is `latest` in `package.json` (the lockfile fixes what is installed), and Dependabot ignores it. CI installs the Bun version in `.bun-version`. A compromised dev dependency would still run in the `plan` and `publish` jobs, and in `publish` before the publish step. It never runs in the `tag` job, which holds the token that can write to `main` |
 | Stolen publish credential | Someone publishes a malicious version | **No npm token exists.** npm accepts a publish only from `release.yml` in this repository, inside the GitHub environment `npm` (trusted publishing); each version carries provenance. Token publishing is disallowed on npmjs.com ([ADR-0020](../adr/ADR-0020-release-with-release-please-and-npm-trusted-publishing.mdx)) | The npm account itself: it stays protected by two-factor authentication |
-| Release from untested code | A version is published from a commit that fails the checks | The `publish` job checks out the release tag and runs type-check, test and build before `npm publish`; a failure publishes nothing ([releasing](../release/releasing.mdx)) | CI does not run on the release pull request itself; a failed `publish` leaves a tag and a GitHub release without an npm version |
-| Compromised GitHub Action | A third-party action is altered | Every action in every workflow is pinned to a commit SHA, and a test fails on one that is not. Dependabot proposes action updates weekly, and CodeQL scans the workflows | `googleapis/release-please-action` holds a token that can write to the repository; it cannot publish |
+| Release from untested code | A version is published from a commit that fails the checks | The `plan` job runs type-check, test and build before anything is written, and the `publish` job runs them again on the tag before `npm publish`; a failure publishes nothing ([releasing](../release/releasing.mdx)) | The release commit starts no CI run. A failed `publish` leaves a tag and a GitHub release without an npm version |
+| Release started by the wrong person or from the wrong place | Someone runs the release workflow | Only people with write access can start it. Every job runs only on `main` of `nepal-dev-com/nepali-number-js`; npm accepts the publish only inside the `npm` environment ([ADR-0021](../adr/ADR-0021-release-from-a-manual-run-with-a-chosen-bump-and-written-notes.mdx)) | Nothing compares the chosen bump with the commits. A required reviewer on the `npm` environment is the owner's choice |
+| Script injection through the release form | The `notes` field is free text | Inputs reach the scripts through `env:` only; a test fails on an expression inside a `run:` line of `release.yml`. The notes are written to a file as data and cross between jobs as base64 | — |
+| Push to `main` by a workflow | The `tag` job commits the version and the changelog | `contents: write` on that job only. It checks out with credentials, installs nothing and runs no project code; a test fails if it does. The push is refused when `main` moved | `main` is not a protected branch |
+| Compromised GitHub Action | A third-party action is altered | Every action in every workflow is pinned to a commit SHA, and a test fails on one that is not. Dependabot proposes action updates weekly, and CodeQL scans the workflows | — |
 | Install-time execution | A lifecycle script runs on `npm install` | No `prepare` / `preinstall` / `install` / `postinstall` scripts | — |
 | Tarball contains extra files | Secrets or tooling published by accident | `files: ["dist"]`; `npm pack --dry-run` in the release checklist | — |
 | ReDoS | Crafted long input makes a regular expression backtrack | Numbers are read by a single-pass scanner with no regular expression ([ADR-0012](../adr/ADR-0012-read-every-number-once-exactly.mdx)); the four patterns left are linear (see below) | The suite runs each reader on 100 000-character hostile strings with a time bound; the figures below are measured by hand |
@@ -102,5 +105,6 @@ function.
 
 ## Residual risk
 
-The release-path gaps above are accepted only until the release workflow is completed; the ADR
-that completes it closes them.
+The gaps above are accepted as they stand. The release workflow cannot be run locally: a test
+checks its shape, the version and range logic is tested on fixtures, and each release starts with
+a preview run that writes nothing.
