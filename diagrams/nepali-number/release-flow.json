@@ -3,7 +3,7 @@
   "diagram_type": "workflow",
   "meta": {
     "title": "Release flow",
-    "subtitle": "From a pull request through release-please to npm",
+    "subtitle": "From a pull request through a manual release run to npm",
     "quality_profile": "showcase",
     "output": "release-flow.html"
   },
@@ -24,8 +24,8 @@
   "mainPath": [
     "pr",
     "main",
-    "rp",
-    "rpr",
+    "preview",
+    "plan",
     "tag",
     "pub",
     "npm"
@@ -56,28 +56,28 @@
       "sublabel": "type-check · test · build, Node 20 / 22 / 24"
     },
     {
-      "id": "rp",
+      "id": "preview",
       "lane": "release",
       "col": 1,
       "type": "cloud",
-      "label": "Release workflow",
-      "sublabel": "release-please"
+      "label": "plan job, preview",
+      "sublabel": "next version · commit list"
     },
     {
-      "id": "rpr",
-      "lane": "owner",
+      "id": "plan",
+      "lane": "release",
       "col": 2,
-      "type": "frontend",
-      "label": "Release pull request",
-      "sublabel": "version + CHANGELOG.md"
+      "type": "backend",
+      "label": "plan job",
+      "sublabel": "type-check · test · build"
     },
     {
       "id": "tag",
       "lane": "release",
       "col": 3,
       "type": "cloud",
-      "label": "Tag + GitHub release",
-      "sublabel": "with release notes"
+      "label": "tag job",
+      "sublabel": "release commit · tag · GitHub release"
     },
     {
       "id": "pub",
@@ -113,24 +113,24 @@
       "variant": "emphasis"
     },
     {
-      "id": "push",
+      "id": "preview-run",
       "from": "main",
-      "to": "rp",
-      "label": "push",
+      "to": "preview",
+      "label": "owner runs Release, preview on",
       "variant": "emphasis"
     },
     {
-      "id": "propose",
-      "from": "rp",
-      "to": "rpr",
-      "label": "opens or updates",
+      "id": "release-run",
+      "from": "preview",
+      "to": "plan",
+      "label": "owner writes the notes, runs again",
       "variant": "emphasis"
     },
     {
-      "id": "release",
-      "from": "rpr",
+      "id": "write",
+      "from": "plan",
       "to": "tag",
-      "label": "owner merges",
+      "label": "checks pass",
       "variant": "emphasis"
     },
     {
