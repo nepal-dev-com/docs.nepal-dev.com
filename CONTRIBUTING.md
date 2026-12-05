@@ -87,7 +87,9 @@ bunx next build
   GitHub Actions checks it instead: the tests, the type check, the build, a review of any dependency
   you add, and CodeQL
   ([ADR-0047](content/docs/maintainer-guide/adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx)).
-  The checks must pass before a merge.
+  The checks must pass before a merge. They run once the pull request to `main` is open, in this
+  repository; in your fork they are skipped
+  ([ADR-0049](content/docs/maintainer-guide/adr/ADR-0049-tests-and-quality-checks-run-on-pull-requests-to-main-in-the-nepal-dev-com-repository-only.mdx)).
 - **In a workflow**, pin every action to a full commit SHA, keep the token read-only, and never use
   `pull_request_target` or a secret. A test holds these rules. A change to CI needs an ADR.
 - **Dependency updates come from Dependabot**, once a week. Please don't send version bumps by hand.

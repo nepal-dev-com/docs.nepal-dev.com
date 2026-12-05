@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { dependabotProblems, workflowProblems } from './github-automation';
+import { checkedRepository, ciProblems, dependabotProblems, workflowProblems } from './github-automation';
 
 const root = join(import.meta.dir, '..', '..');
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
@@ -19,6 +19,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    if: github.repository == 'nepal-dev-com/docs.nepal-dev.com'
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@${sha} # v1.0.0
@@ -26,6 +27,40 @@ jobs:
           persist-credentials: false
       # Never \`bun run build\`.
       - run: bunx next build
+`;
+
+const guard = "    if: github.repository == 'nepal-dev-com/docs.nepal-dev.com'\n";
+const setup = `    runs-on: ubuntu-24.04
+${guard}    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@${sha} # v1.0.0
+        with:
+          persist-credentials: false
+      - run: bun install --frozen-lockfile
+`;
+const ci = `name: CI
+
+# Not on a push.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+${setup}      - run: bun run test
+
+  quality:
+${setup}      - run: bun run types:check
+      - run: bunx next build
+
+  dependency-review:
+    runs-on: ubuntu-24.04
+${guard}    timeout-minutes: 10
+    steps:
+      - uses: actions/dependency-review-action@${sha} # v1.0.0
 `;
 
 const dependabot = `version: 2
@@ -52,7 +87,7 @@ updates:
         patterns: ['*']
 `;
 
-describe('the workflows (ADR-0047 decisions 1 to 5)', () => {
+describe('the workflows (ADR-0047 decisions 1 to 5, ADR-0049)', () => {
   test('the repository has ci.yml and codeql.yml, and neither has a problem', () => {
     const files = readdirSync(join(root, '.github/workflows')).sort();
     expect(files).toEqual(['ci.yml', 'codeql.yml']);
@@ -61,19 +96,68 @@ describe('the workflows (ADR-0047 decisions 1 to 5)', () => {
     }
   });
 
-  test('CI runs the tests, the type check and the build, from the frozen lockfile', () => {
-    const ci = read('.github/workflows/ci.yml');
-    for (const step of ['bun install --frozen-lockfile', 'bun run test', 'bun run types:check', 'bunx next build']) {
-      expect(ci).toContain(`- run: ${step}\n`);
-    }
-    expect(ci).toContain('fail-on-severity: moderate');
+  test('CI runs on pull requests to main alone, as test, quality and dependency-review', () => {
+    const file = read('.github/workflows/ci.yml');
+    expect(ciProblems(file)).toEqual([]);
+    expect(file).toContain('fail-on-severity: moderate');
+    expect(file).toContain('  cancel-in-progress: true\n');
   });
 
-  test('CI uses the Bun the tests are typed for, and the Node the site asks for', () => {
-    const ci = read('.github/workflows/ci.yml');
+  test('CodeQL keeps its runs on main and its weekly run', () => {
+    const file = read('.github/workflows/codeql.yml');
+    expect(file).toContain('on:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n  schedule:\n');
+  });
+
+  test('every job of CI uses the Bun the tests are typed for, and the Node the site asks for', () => {
+    const file = read('.github/workflows/ci.yml');
     const manifest = JSON.parse(read('package.json'));
-    expect(ci).toContain(`bun-version: ${manifest.devDependencies['@types/bun']}\n`);
-    expect(ci).toContain(`node-version: ${manifest.engines.node.replace('.x', '')}\n`);
+    expect(file.split(`bun-version: ${manifest.devDependencies['@types/bun']}\n`)).toHaveLength(3);
+    expect(file.split(`node-version: ${manifest.engines.node.replace('.x', '')}\n`)).toHaveLength(3);
+    expect(file.match(/bun-version: /g)).toHaveLength(2);
+    expect(file.match(/node-version: /g)).toHaveLength(2);
+  });
+
+  test('the repository the jobs run in is the one the site links to', () => {
+    expect(checkedRepository).toBe('nepal-dev-com/docs.nepal-dev.com');
+  });
+
+  test('a job with no condition, another repository or another condition is reported', () => {
+    const only = expect.stringContaining('runs in nepal-dev-com/docs.nepal-dev.com only');
+    expect(workflowProblems('ci.yml', workflow.replace(guard, ''))).toContainEqual(only);
+    expect(workflowProblems('ci.yml', workflow.replace('nepal-dev-com/', 'puncoz/'))).toContainEqual(only);
+    expect(workflowProblems('ci.yml', workflow.replace(guard, "    if: github.event_name == 'pull_request'\n"))).toContainEqual(only);
+    expect(workflowProblems('ci.yml', workflow.replace(guard, `${guard.trimEnd()} || true\n`))).toContainEqual(only);
+    expect(workflowProblems('ci.yml', ci.replace(guard, ''))).toContainEqual(only);
+  });
+
+  test('a sound CI sample has no problem', () => {
+    expect(workflowProblems('ci.yml', ci)).toEqual([]);
+    expect(ciProblems(ci)).toEqual([]);
+  });
+
+  test('a push, a schedule or another branch in CI is reported', () => {
+    const alone = expect.stringContaining('not on pull requests to main alone');
+    expect(ciProblems(ci.replace('  pull_request:\n    branches: [main]\n', '  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n'))).toContainEqual(alone);
+    expect(ciProblems(ci.replace('    branches: [main]\n', "    branches: [main]\n  schedule:\n    - cron: '0 0 * * 1'\n"))).toContainEqual(alone);
+    expect(ciProblems(ci.replace('branches: [main]', 'branches: [main, next]'))).toContainEqual(alone);
+    expect(ciProblems(ci.replace('    branches: [main]\n', ''))).toContainEqual(alone);
+    expect(ciProblems(ci.replace('  pull_request:\n    branches: [main]\n', '  push:\n    branches: [main]\n'))).toContainEqual(alone);
+  });
+
+  test('a missing, renamed or extra job in CI is reported', () => {
+    const jobs = expect.stringContaining('not test, quality and dependency-review');
+    expect(ciProblems(ci.replace('  test:\n', '  verify:\n'))).toContainEqual(jobs);
+    expect(ciProblems(ci.split('  dependency-review:')[0])).toContainEqual(jobs);
+    expect(ciProblems(`${ci}\n  deploy:\n${setup}`)).toContainEqual(jobs);
+    expect(ciProblems(workflow)).toContainEqual(jobs);
+  });
+
+  test('a job of CI that runs the wrong steps is reported', () => {
+    expect(ciProblems(ci.replace('      - run: bun run test\n', ''))).toContainEqual(expect.stringContaining('test installs'));
+    expect(ciProblems(ci.replace('- run: bun run test\n', '- run: bun run test\n      - run: bunx next build\n'))).toContainEqual(expect.stringContaining('test installs'));
+    expect(ciProblems(ci.replace('      - run: bun run types:check\n', ''))).toContainEqual(expect.stringContaining('quality installs'));
+    expect(ciProblems(ci.replace('bun install --frozen-lockfile', 'bun install'))).toContainEqual(expect.stringContaining('test installs'));
+    expect(ciProblems(ci.replace('actions/dependency-review-action', 'actions/checkout'))).toContainEqual(expect.stringContaining('dependency review action'));
   });
 
   test('a sound sample has no problem', () => {

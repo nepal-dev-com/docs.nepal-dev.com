@@ -192,18 +192,19 @@ someone authorizes, a `vercel` CLI deploy) runs with no variables, so its sync r
 
 ### Checks before the merge
 
-GitHub Actions checks every pull request to `main` and every push to it (ADR-0047). It never publishes and holds no secret.
+GitHub Actions checks every pull request to `main`, in `nepal-dev-com/docs.nepal-dev.com` only: in a fork every job is skipped
+(ADR-0047, ADR-0049). It never publishes and holds no secret.
 
 | File | What it does |
 |---|---|
-| `.github/workflows/ci.yml` | `verify`: Node 26, Bun 1.4.4, `bun install --frozen-lockfile`, then `bun run test`, `bun run types:check` and `bunx next build`, with no environment variable. `dependency-review`, on pull requests: fails a new direct dependency with a known vulnerability of moderate severity or higher, or a licence outside the allowed list |
-| `.github/workflows/codeql.yml` | `Analyze`: CodeQL for JavaScript and TypeScript and for the workflows, also weekly; findings go to the repository's Security tab |
+| `.github/workflows/ci.yml` | On pull requests to `main` only, three jobs side by side. `test`: Node 26, Bun 1.4.5, `bun install --frozen-lockfile`, then `bun run test`. `quality`: the same setup, then `bun run types:check` and `bunx next build`, with no environment variable. `dependency-review`: fails a new direct dependency with a known vulnerability of moderate severity or higher, or a licence outside the allowed list |
+| `.github/workflows/codeql.yml` | `Analyze`: CodeQL for JavaScript and TypeScript and for the workflows, on pull requests to `main`, on pushes to `main` and weekly; findings go to the repository's Security tab |
 | `.github/dependabot.yml` | One grouped pull request a week for the Bun dependencies' minor and patch updates, one per major update, and one for the pinned actions; nothing younger than seven days; `@types/bun` and major versions of `@types/node` are left to the owner |
 
 Every action is pinned to a commit SHA, each workflow's token is read-only, and the trigger is `pull_request`, so a fork's
 code runs without a secret; `src/lib/github-automation.ts` holds these rules and its tests apply them to the files. Nothing
-merges by itself. A ruleset on `main`, set in GitHub, requires the checks on a pull request and lets the owner bypass it, so
-the owner's direct push is checked after it has published. The Bun version in `ci.yml` moves by hand with `@types/bun`.
+merges by itself. A ruleset on `main`, set in GitHub, requires `test`, `quality`, `dependency-review` and `Analyze` on a pull request and lets the owner bypass it. The
+owner's direct push is not tested by CI; CodeQL analyses it after it has published. The Bun version in `ci.yml` moves by hand with `@types/bun`.
 
 `package.json` pins Node with `engines.node` `26.x`. The variables live in Vercel's Production environment only, with
 `VERCEL_DEEP_CLONE=true` for the full history ([`../security/secrets.mdx`](../security/secrets.mdx)). A push to `main` publishes

@@ -117,11 +117,13 @@ and unauthorized access first, abuse and logic flaws second.
       `search updated: N records`, and no variable's value.
 - [ ] Production deploys came from Git pushes to `main`, never from `vercel --prod`.
 
-### GitHub Actions and Dependabot (ADR-0047)
+### GitHub Actions and Dependabot (ADR-0047, ADR-0049)
 
 - [ ] `.github/workflows/` holds `ci.yml` and `codeql.yml` only. Every action is pinned to a full commit
       SHA, top-level `permissions` is `contents: read`, and the only write any job has is
       `security-events` for CodeQL (the tests in `src/lib/github-automation.test.ts` check all three).
+- [ ] `ci.yml` runs on pull requests to `main` only. Every job in both workflows runs in
+      `nepal-dev-com/docs.nepal-dev.com` only (the same tests check both).
 - [ ] No workflow uses `pull_request_target`, reads a secret, or runs `bun run build`, the search sync
       or a deploy.
 - [ ] The repository's Actions secrets and variables are empty. `ALGOLIA_WRITE_KEY` is in Vercel only.
@@ -133,6 +135,6 @@ and unauthorized access first, abuse and logic flaws second.
       seven-day cooldown. No pull request merges by itself: auto-merge is off.
 - [ ] Dependabot alerts, Dependabot security updates, secret scanning and push protection are on.
       CodeQL default setup is off, since `codeql.yml` is the setup.
-- [ ] The ruleset on `main` requires a pull request with `verify`, `dependency-review` and `Analyze`
-      passing, blocks force pushes and deletion, and lets only the repository admin role bypass it.
+- [ ] The ruleset on `main` requires a pull request with `test`, `quality`, `dependency-review` and
+      `Analyze` passing, blocks force pushes and deletion, and lets only the repository admin role bypass it.
 - [ ] No open Dependabot alert or code scanning alert is older than its fix.
