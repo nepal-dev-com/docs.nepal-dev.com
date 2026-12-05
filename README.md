@@ -110,9 +110,11 @@ commit it.
 > **`bun run build` publishes.** It writes to the live Algolia index. To verify a change, run
 > `bunx next build`.
 
-Every pull request is checked by GitHub Actions: the tests, the type check, the build, a review of new
-dependencies, and CodeQL. It only checks, and holds no secret
-([ADR-0047](content/docs/maintainer-guide/adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx)).
+Every pull request to `main` is checked by GitHub Actions: the tests (`test`), the type check and the build
+(`quality`), a review of new dependencies, and CodeQL. It only checks, holds no secret, and runs in this
+repository only, not in a fork
+([ADR-0047](content/docs/maintainer-guide/adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx),
+[ADR-0049](content/docs/maintainer-guide/adr/ADR-0049-tests-and-quality-checks-run-on-pull-requests-to-main-in-the-nepal-dev-com-repository-only.mdx)).
 
 Every commit on `main` deploys straight to production on Vercel, the site and the search index
 together, with no preview. Other branches and forks get no deployment. The settings are in

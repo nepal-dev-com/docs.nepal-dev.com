@@ -1,0 +1,166 @@
+---
+title: "ADR-0049 — Tests and quality checks run on pull requests to main, in the nepal-dev-com repository only"
+description: "CI runs two jobs, test and quality, on pull requests to main only, and every workflow runs in nepal-dev-com/docs.nepal-dev.com alone, never in a fork."
+---
+
+- **Status:** Approved
+- **Date:** 2026-12-04
+- **Deciders:** [@puncoz](https://github.com/puncoz)
+- **Approved by:** [@puncoz](https://github.com/puncoz)
+- **Approved on:** 2026-12-05
+- **Supersedes:** [ADR-0047](./ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx) in part: in its decision 2, the push to `main` and the one job `verify`; in its decision 8, the status check `verify`
+- **Superseded by:** —
+- **Design documents:** [`../architecture/system.mdx`](../architecture/system.mdx), [`../dfd/system.mdx`](../dfd/system.mdx),
+  [`../security/checklist.mdx`](../security/checklist.mdx), [`../security/threat-model.mdx`](../security/threat-model.mdx),
+  `README.md`. Nothing a reader of the site sees changes, so there is no app flow (ADR-0008).
+
+## Context
+
+- `.github/workflows/ci.yml` runs on every pull request to `main` and on every push to `main`
+  (ADR-0047 decision 2). One job, `verify`, runs `bun run test`, `bun run types:check` and
+  `bunx next build` one after the other. A second job, `dependency-review`, runs on pull requests.
+- `.github/workflows/codeql.yml` runs on pull requests to `main`, on pushes to `main` and weekly.
+- No workflow says which repository it runs in. The site's repository is
+  `nepal-dev-com/docs.nepal-dev.com`. A fork that has Actions switched on, such as the
+  maintainer's own `puncoz/docs.nepal-dev.com`, runs the same workflows on its own `main` and on
+  pull requests inside the fork.
+- A pull request shows one result for tests, types and build together. Which of them failed is
+  only in the log.
+- `bun run lint` does not run: `typescript-eslint` does not support TypeScript 7 (checked on
+  2026-12-04, ESLint 10.16.0). No formatter is installed.
+- The ruleset on `main` requires the status checks `verify`, `dependency-review` and `Analyze`
+  (ADR-0047 decision 8).
+- The owner chose, when asked on 2026-12-04: tests and quality checks on pull requests to `main`
+  only, with CodeQL keeping its runs on `main`; quality made of what runs today, with no new
+  dependency; and two jobs, `test` and `quality`, in place of `verify`.
+
+## Decision
+
+1. **`ci.yml` runs on pull requests to `main` and on nothing else.** The push to `main` is no longer
+   a trigger. A newer run of the same pull request always cancels the older one.
+2. **`ci.yml` has three jobs**, run side by side:
+   - **`test`**: check out, set up Node 26 and Bun, `bun install --frozen-lockfile`, `bun run test`.
+   - **`quality`**: the same setup, then `bun run types:check` and `bunx next build`.
+     `bun run lint` joins this job when the ADR that makes it run again is approved.
+   - **`dependency-review`**: as ADR-0047 decision 3 set it, unchanged.
+
+   The job `verify` is gone. The Node and Bun versions, the frozen install and the rule that no
+   environment variable is set stay as ADR-0047 decided.
+3. **Code quality on a pull request is four checks**: `quality` (types and build),
+   `dependency-review` (new dependencies), `Analyze` (CodeQL) and, with them, `test`.
+4. **`codeql.yml` keeps its three triggers**: pull requests to `main`, pushes to `main`, and the
+   weekly run. The analysis of `main` is what a pull request's findings are compared with, and what
+   the Security tab shows.
+5. **Every job runs in `nepal-dev-com/docs.nepal-dev.com` only.** Each job in both workflows carries
+   `if: github.repository == 'nepal-dev-com/docs.nepal-dev.com'`. In a fork the jobs are skipped: a
+   push to a fork's `main`, a pull request inside a fork and a fork's weekly run check nothing. A
+   pull request from a fork to this repository's `main` runs here, as before, with a read-only
+   token and no secret.
+6. **The ruleset on `main` requires `test`, `quality`, `dependency-review` and `Analyze`.** The
+   owner replaces `verify` with `test` and `quality` in GitHub's settings, since no file can.
+   Everything else in ADR-0047 decision 8 stands.
+7. **The hardening of ADR-0047 decision 5 stands for every job**, and the test that holds it also
+   holds decisions 1, 2 and 5 of this ADR.
+
+## Options considered
+
+| Option | Pros | Cons | Verdict |
+|---|---|---|---|
+| A — CI on pull requests only; CodeQL keeps `main` and the weekly run | What the owner asked for; CodeQL still has a baseline | A direct push to `main` is not tested | Chosen by the owner |
+| B — Both workflows on pull requests only | One rule for everything | CodeQL has no analysis of `main`: the Security tab is empty, and a pull request cannot tell a new finding from an old one | Rejected by the owner |
+| C — Keep the push to `main`, add the repository condition only | A direct push is still tested, after it publishes | Not what was asked; a second run of what the pull request already ran | Rejected by the owner |
+| D — Quality as it runs today: types, build, dependency review, CodeQL | No new dependency; nothing to fix first | No lint and no format check yet | Chosen by the owner |
+| E — Make `bun run lint` run in this ADR | Lint on every pull request | Needs a dependency decision of its own (ADR-0047 decision 2 leaves it to its own ADR) | Rejected by the owner, for now |
+| F — Lint and a format check | The widest check | Two new dependencies and a reformat of the code | Rejected by the owner, for now |
+| G — Two jobs, `test` and `quality` | The pull request shows which failed; they run side by side | Two installs; the ruleset's check names change | Chosen by the owner |
+| H — One job, `verify` | One install; the ruleset is untouched | A failure reads only as `verify` until the log is opened | Rejected by the owner |
+| I — The condition on the workflow's triggers | Nothing to add to each job | A trigger cannot name a repository; only a job's `if` can | Not possible |
+
+## Consequences
+
+**Positive**
+
+- A pull request shows tests and quality as two results, and they finish sooner, side by side.
+- A fork spends no Actions minutes and shows no failed or duplicate runs of its own.
+- A merge to `main` no longer repeats the run its pull request already passed.
+
+**Negative / accepted trade-offs**
+
+- **A direct push to `main` is not tested by CI at all.** Before, it was tested after it published.
+  The owner's bypass of the ruleset stays, so the local verification (`AGENTS.md` §5) is the only
+  check on such a push. CodeQL still analyses it.
+- `main` itself is never tested after a merge. Two pull requests that each pass can break together.
+  The ruleset's "require branches to be up to date" setting would close that; it is not switched on
+  by this ADR.
+- The dependencies are installed twice a pull request, once in each job.
+- Until the owner renames the required checks, a pull request waits on `verify`, which no longer
+  reports. The owner's bypass is the way through in between.
+- A contributor's fork no longer checks their branch before they open the pull request. The checks
+  run once the pull request is open.
+- The repository's name is written in both workflows. If the repository moves, they stop running
+  until the name is changed. A test holds the name to the one the site links to.
+
+## Content invariants
+
+None changed. §6.1: CI reads the same public repository everyone can, and publishes nothing. §6.2
+to §6.5 keep their check on every pull request: the build that validates each page's frontmatter
+runs in `quality`.
+
+## Security considerations
+
+- **What it handles:** the repository's contents, which are public. No secret, no private content,
+  no reader data. Nothing new leaves the system.
+- **Fewer runs, the same boundary.** Every rule of ADR-0047 decision 5 stands: `pull_request`, never
+  `pull_request_target`; `contents: read`; no secret; pinned actions; no kept credentials. The
+  repository condition removes runs and adds no permission.
+- **The condition is not a control.** A fork's owner can delete it in their fork and run the
+  workflows there, with their own read-only token and no secret of this repository. It saves runs;
+  it protects nothing, and nothing relies on it.
+- **A fork's pull request can change the workflow it runs**, as before, with a read-only token.
+- **Residual risk accepted:** a direct push to `main` publishes with no CI run before or after it,
+  where ADR-0047 ran one after. CodeQL's push run is the one automated check left on it.
+- The checks in [`../security/checklist.mdx`](../security/checklist.mdx#tool-specific-checks) are
+  updated to the new check names and triggers.
+
+**Assumptions, to be checked on implementation and reported:**
+
+- that "the nepal-dev repo" is `nepal-dev-com/docs.nepal-dev.com`, the repository `README.md` and
+  `CONTRIBUTING.md` link to;
+- that on a pull request from a fork, `github.repository` is the repository the pull request is
+  opened against, so decision 5 does not skip a contributor's pull request. The workflows cannot
+  run locally: the first pull request on GitHub settles it, and the owner sees it.
+
+**What the assumptions came to:**
+
+- The repository is the one in `gitConfig` (`src/lib/shared.ts`, ADR-0038), `nepal-dev-com/docs.nepal-dev.com`. A test
+  holds the condition in every job to it.
+- The second was not checked: nothing here can run a workflow. The first pull request from a fork settles it.
+
+## Implementation notes
+
+- [x] `.github/workflows/ci.yml`: trigger `pull_request` to `main` only; jobs `test`, `quality` and
+      `dependency-review`, each with the repository condition; `cancel-in-progress: true`.
+- [x] `.github/workflows/codeql.yml`: the repository condition on `Analyze`. Triggers unchanged.
+- [x] `src/lib/github-automation.ts`: every job carries the repository condition; `ci.yml` has no
+      `push` trigger and holds the jobs `test`, `quality` and `dependency-review`.
+- [x] ADR-0047: `Superseded by` this ADR in part. Its Decision is not edited.
+- [x] Tests — `src/lib/github-automation.test.ts` applies the new rules to the two files and to
+      samples that break each one: a job with no condition, a condition naming another repository,
+      a `push` trigger in `ci.yml`, a missing job. The workflows cannot run locally: their first run
+      on GitHub is the check.
+- [x] `bun run test`, `bun run types:check` and `bunx next build` pass. `bun run lint` does not run
+      today.
+- [x] A bug fix beside this ADR, by ADR-0047 decision 6: the Bun version in `ci.yml` is 1.4.5, in step with
+      `@types/bun`, which had moved without it and failed the test that holds the two together.
+- [ ] For the owner, outside the repository: in the ruleset on `main`, replace the required check
+      `verify` with `test` and `quality`.
+
+## Docs to update on implementation
+
+- [x] [`../architecture/system.mdx`](../architecture/system.mdx) — when the checks run, the jobs, and where
+- [x] [`../dfd/system.mdx`](../dfd/system.mdx) — process 0.1: pull requests only, and CodeQL on `main`
+- [x] [`../security/checklist.mdx`](../security/checklist.mdx) — the required checks' names
+- [x] [`../security/threat-model.mdx`](../security/threat-model.mdx) — the pull request checks, and the direct push that CI no longer tests
+- [x] `nepal-dev-stack-and-map` — CI in the stack and in the map; `AGENTS.md` §3 and §10 name the ADR
+- [x] `README.md` and `CONTRIBUTING.md` — the checks a pull request gets; `.github/PULL_REQUEST_TEMPLATE.md` names none
+- [x] [`./index.mdx`](./index.mdx) — index row and status

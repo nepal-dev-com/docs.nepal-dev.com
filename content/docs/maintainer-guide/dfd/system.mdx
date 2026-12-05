@@ -86,7 +86,7 @@ flowchart LR
 
 | # | Process | Input → Output |
 |---|---|---|
-| 0.1 | Check (GitHub Actions, on every pull request and push to `main`): the tests, the type check, `bunx next build`, dependency review and CodeQL | A pull request's tree → pass or fail on the pull request; findings in the Security tab |
+| 0.1 | Check (GitHub Actions, on every pull request to `main`, in this repository only): the tests, the type check, `bunx next build`, dependency review and CodeQL, which also analyses `main` on each push and weekly (ADR-0049) | A pull request's tree → pass or fail on the pull request; findings in the Security tab |
 | 1.0 | Build (`next build`, on Vercel, from `main` only) | `content/` → static pages and routes |
 | 2.0 | Sync search index (`scripts/sync-content.ts`) | Built `static.json` → Algolia index |
 | 3.0 | Serve | Built output → readers and tools |

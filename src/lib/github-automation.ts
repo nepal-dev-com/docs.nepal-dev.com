@@ -1,12 +1,25 @@
+import { gitConfig } from './shared';
+
 const pinned = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
 
-/** What breaks ADR-0047 decisions 1 and 5 in one workflow file. */
-export function workflowProblems(file: string, text: string): string[] {
-  const problems: string[] = [];
-  const code = text
+/** The one repository whose workflows run (ADR-0049 decision 5). */
+export const checkedRepository = `${gitConfig.user}/${gitConfig.repo}`;
+
+function withoutComments(text: string): string {
+  return text
     .split('\n')
     .map((line) => line.replace(/(^|\s)#.*$/, ''))
     .join('\n');
+}
+
+function jobNames(code: string): string[] {
+  return (code.split(/^jobs:\n/m)[1]?.match(/^ {2}[\w-]+:\s*$/gm) ?? []).map((line) => line.trim().slice(0, -1));
+}
+
+/** What breaks ADR-0047 decisions 1 and 5, or ADR-0049 decision 5, in one workflow file. */
+export function workflowProblems(file: string, text: string): string[] {
+  const problems: string[] = [];
+  const code = withoutComments(text);
 
   for (const match of code.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
     if (!pinned.test(match[1])) {
@@ -34,9 +47,41 @@ export function workflowProblems(file: string, text: string): string[] {
   if (count(/persist-credentials: false/g) !== count(/uses:\s*actions\/checkout@/g)) {
     problems.push(`${file}: every checkout sets "persist-credentials: false"`);
   }
-  const jobs = (code.split(/^jobs:\n/m)[1]?.match(/^ {2}[\w-]+:\s*$/gm) ?? []).length;
+  const jobs = jobNames(code).length;
   if (jobs === 0 || count(/^ {4}timeout-minutes: \d+/gm) !== jobs) {
     problems.push(`${file}: every job has a timeout`);
+  }
+  const conditions = code.match(/^ {4}if: .*$/gm) ?? [];
+  const here = `    if: github.repository == '${checkedRepository}'`;
+  if (conditions.length !== jobs || conditions.some((line) => line.trimEnd() !== here)) {
+    problems.push(`${file}: every job runs in ${checkedRepository} only, and on no other condition`);
+  }
+  return problems;
+}
+
+/** What breaks ADR-0049 decisions 1 and 2 in `.github/workflows/ci.yml`. */
+export function ciProblems(text: string): string[] {
+  const problems: string[] = [];
+  const code = withoutComments(text);
+  const on = code.split(/^on:\n/m)[1]?.split(/^\S/m)[0] ?? '';
+  const triggers = (on.match(/^ {2}[\w-]+:/gm) ?? []).map((line) => line.trim().slice(0, -1));
+  if (triggers.join(',') !== 'pull_request' || !/^ {4}branches: \[main\]\s*$/m.test(on)) {
+    problems.push(`ci.yml runs on "${triggers.join(', ')}", not on pull requests to main alone`);
+  }
+  const jobs = jobNames(code);
+  if (jobs.join(',') !== 'test,quality,dependency-review') {
+    problems.push(`ci.yml has the jobs "${jobs.join(', ')}", not test, quality and dependency-review`);
+  }
+  const job = (name: string) => code.split(new RegExp(`^ {2}${name}:\\s*$`, 'm'))[1]?.split(/^ {2}\S/m)[0] ?? '';
+  const steps = (name: string) => (job(name).match(/^ {6}- run: .*$/gm) ?? []).map((line) => line.trim().slice(7));
+  if (steps('test').join(',') !== 'bun install --frozen-lockfile,bun run test') {
+    problems.push('ci.yml: test installs from the frozen lockfile and runs the tests, nothing else');
+  }
+  if (steps('quality').join(',') !== 'bun install --frozen-lockfile,bun run types:check,bunx next build') {
+    problems.push('ci.yml: quality installs from the frozen lockfile, then checks the types and builds');
+  }
+  if (!/^ {6}- uses: actions\/dependency-review-action@/m.test(job('dependency-review'))) {
+    problems.push('ci.yml: dependency-review runs the dependency review action');
   }
   return problems;
 }

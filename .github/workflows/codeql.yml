@@ -2,6 +2,7 @@
 # Findings go to the repository's Security tab, which only maintainers see.
 name: CodeQL
 
+# The runs on main are what a pull request's findings are compared with (ADR-0049 decision 4).
 on:
   pull_request:
     branches: [main]
@@ -22,6 +23,8 @@ jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-24.04
+    # A fork skips the job, its weekly run included (ADR-0049 decision 5).
+    if: github.repository == 'nepal-dev-com/docs.nepal-dev.com'
     timeout-minutes: 20
     permissions:
       contents: read
