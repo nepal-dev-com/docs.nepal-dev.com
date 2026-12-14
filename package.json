@@ -19,10 +19,10 @@
     "@vercel/speed-insights": "^2.1.1",
     "algoliasearch": "^5.65.1",
     "cn": "^0.5.2",
-    "fumadocs-core": "^16.19.10",
+    "fumadocs-core": "^16.20.0",
     "fumadocs-mdx": "^15.6.5",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.10",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.88.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
