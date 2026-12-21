@@ -1,0 +1,58 @@
+---
+title: Bring existing docs home
+description: Move a package's or project's pages that are already on Nepal Dev Verse into its own repository, and retire the git submodule.
+---
+
+For a project whose pages are already on this site, written through the git submodule or by hand.
+One command copies them into your repository's `docs/`.
+
+## 1. Make sure nothing is left behind
+
+Everything you want to keep must already be on this site's `main`. If your project mounts this site
+as a git submodule, push and merge any work in it first: an edit that exists only in the submodule is
+lost when the submodule goes.
+
+## 2. Remove the submodule, if you have one
+
+Skip this if your project has none. With `<path>` where it is mounted, in your repository:
+
+```sh
+git submodule deinit -f <path>
+git rm -f <path>
+rm -rf .git/modules/<path>
+```
+
+Do this before the next step when the submodule is mounted at `docs`: the new folder takes that
+place. Also delete the old *Documentation (git submodule)* block from your `AGENTS.md` or
+`CLAUDE.md`.
+
+## 3. Copy your pages home
+
+From a clone of this site ([Set up by hand](./set-up-by-hand.mdx#1-clone-this-site)), up to date with
+`main`:
+
+```sh
+bun run project:pull ../lodestar --slug lodestar
+```
+
+It copies this site's `content/lodestar/` to your `docs/content/` and `diagrams/lodestar/` to your
+`docs/diagrams/`, and writes `docs/nepal-dev.json`. In a project made of several repositories, add
+`--repository <id>`: only that repository's folders are copied.
+
+If `docs/content/` already holds pages that differ from the published ones, the command stops and
+names them. Add `--force` to replace them with the published copy.
+
+## 4. Add the kit
+
+```sh
+bun run project:init ../lodestar
+```
+
+The slug is read from `docs/nepal-dev.json`. Then follow [Set up by hand](./set-up-by-hand.mdx) from
+step 4, the credential.
+
+## Later: taking a correction home
+
+If the site's maintainer corrects one of your pages directly on this site, run `project:pull` again
+before your next change, with `--force` once you have checked that your own `docs/` holds nothing
+unpublished. Otherwise your next sync puts the old text back.

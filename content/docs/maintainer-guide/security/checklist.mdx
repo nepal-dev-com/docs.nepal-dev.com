@@ -4,7 +4,7 @@ description: "The full security audits run before the first public deployment an
 ---
 
 - **Status:** Current
-- **Last updated:** 2026-11-14
+- **Last updated:** 2026-12-20
 - **Related ADRs:** ADR-0005, ADR-0011, [ADR-0041](../adr/ADR-0041-readers-are-counted-by-vercel-and-by-google-with-consent.mdx),
   [ADR-0042](../adr/ADR-0042-only-main-deploys-straight-to-production-on-vercel.mdx),
   [ADR-0047](../adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx)
@@ -116,6 +116,23 @@ and unauthorized access first, abuse and logic flaws second.
 - [ ] The production build log shows Bun 1.4.4, Node 26, the history check passing and
       `search updated: N records`, and no variable's value.
 - [ ] Production deploys came from Git pushes to `main`, never from `vercel --prod`.
+
+### Project docs sync (ADR-0050)
+
+- [ ] The docs sync GitHub App is installed on this repository alone, with `contents: write` and
+      `pull requests: write` and no other permission, and is not on the bypass list of `main`'s ruleset.
+- [ ] Its key is in a `nepal-dev-docs` environment limited to the default branch in every repository
+      that holds it, and in no organisation-wide or repository-wide secret.
+- [ ] `.github/actions/` holds `project-docs-check` and `project-docs-sync` only: composite, every
+      action pinned, no secret by name, inputs passed through `env` (the tests in
+      `src/lib/github-automation.test.ts` check them and the templates in `project-kit/`).
+- [ ] A sync pull request touches only `content/<slug>/` and `diagrams/<slug>/` of the slug in its
+      title; anything else is reviewed as a change to the site.
+- [ ] Before merging one: the source repository is public and is the one the slug was agreed for;
+      the pages carry nothing private; every `{…}` expression, `import` and `export` in a page is read
+      as code.
+- [ ] `content/docs/user-guide/set-up-with-an-agent.mdx` tells an agent to touch no credential and
+      to write only in the project's repository.
 
 ### GitHub Actions and Dependabot (ADR-0047, ADR-0049)
 

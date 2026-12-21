@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "A project's docs reach the site",
+    "subtitle": "A pull request in the project, its check, the sync branch, the review here, then the Vercel build",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "output": "project-docs-sync.html"
+  },
+  "participants": [
+    {
+      "id": "c",
+      "type": "external",
+      "label": "Contributor",
+      "sublabel": "code and docs/"
+    },
+    {
+      "id": "p",
+      "type": "backend",
+      "label": "Project repo",
+      "sublabel": "its own CI"
+    },
+    {
+      "id": "k",
+      "type": "security",
+      "label": "check job",
+      "sublabel": "no secret"
+    },
+    {
+      "id": "s",
+      "type": "backend",
+      "label": "sync job",
+      "sublabel": "nepal-dev-docs env"
+    },
+    {
+      "id": "d",
+      "type": "database",
+      "label": "Docs repo",
+      "sublabel": "content/ and diagrams/"
+    },
+    {
+      "id": "o",
+      "type": "external",
+      "label": "Site maintainer",
+      "sublabel": "reviews"
+    },
+    {
+      "id": "v",
+      "type": "cloud",
+      "label": "Vercel",
+      "sublabel": "builds main"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 280,
+      "label": "Check"
+    },
+    {
+      "from": 300,
+      "to": 465,
+      "label": "Sync"
+    },
+    {
+      "from": 485,
+      "to": 510,
+      "label": "Review"
+    },
+    {
+      "from": 530,
+      "to": 590,
+      "label": "Publish"
+    }
+  ],
+  "messages": [
+    {
+      "id": "pr",
+      "from": "c",
+      "to": "p",
+      "y": 165,
+      "label": "pull request with code and docs/",
+      "variant": "emphasis"
+    },
+    {
+      "id": "trig",
+      "from": "p",
+      "to": "k",
+      "y": 200,
+      "label": "pull_request, no secret",
+      "variant": "default"
+    },
+    {
+      "id": "co",
+      "from": "k",
+      "to": "d",
+      "y": 235,
+      "label": "check out main, mirror docs/, next build",
+      "variant": "default"
+    },
+    {
+      "id": "res",
+      "from": "k",
+      "to": "p",
+      "y": 270,
+      "label": "pass or fail, naming the file",
+      "variant": "return"
+    },
+    {
+      "id": "merge",
+      "from": "c",
+      "to": "p",
+      "y": 315,
+      "label": "merge to the default branch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "push",
+      "from": "p",
+      "to": "s",
+      "y": 350,
+      "label": "push, in the environment",
+      "variant": "default"
+    },
+    {
+      "id": "clone",
+      "from": "s",
+      "to": "d",
+      "y": 385,
+      "label": "clone main, mirror docs/ into the slug folders",
+      "variant": "default"
+    },
+    {
+      "id": "branch",
+      "from": "s",
+      "to": "d",
+      "y": 420,
+      "label": "push sync/slug (App token or fork key)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "open",
+      "from": "s",
+      "to": "d",
+      "y": 455,
+      "label": "open or update the pull request, or link",
+      "variant": "emphasis"
+    },
+    {
+      "id": "review",
+      "from": "o",
+      "to": "d",
+      "y": 500,
+      "label": "review and merge, once ci.yml passes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "deploy",
+      "from": "d",
+      "to": "v",
+      "y": 545,
+      "label": "push to main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "live",
+      "from": "v",
+      "to": "o",
+      "y": 580,
+      "label": "site and search index published",
+      "variant": "return"
+    }
+  ]
+}

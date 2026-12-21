@@ -1,0 +1,266 @@
+---
+title: "ADR-0050 — Projects keep their docs in their own repository, and CI proposes them here"
+description: "A package or project writes its pages in its own docs folder; its CI checks them and opens a pull request here. The git submodule is retired."
+---
+
+- **Status:** Approved
+- **Date:** 2026-12-20
+- **Deciders:** [@puncoz](https://github.com/puncoz)
+- **Approved by:** [@puncoz](https://github.com/puncoz)
+- **Approved on:** 2026-12-20
+- **Supersedes:** [ADR-0010](./ADR-0010-projects-document-themselves-through-a-submodule.mdx) (in part:
+  decisions 3 and 5, the submodule and its edit-only git flow)
+- **Superseded by:** —
+- **Design documents:** [`../app-flow/publish-your-docs.mdx`](../app-flow/publish-your-docs.mdx),
+  `PROJECT_AGENTS.md`, `AGENTS.md` §1, §3, §8, §10
+
+## Context
+
+Under ADR-0010 a package or project includes this repository as a git submodule and writes its
+pages inside it. In practice that asks every maintainer for more than the docs:
+
+- Someone without write access here must fork this repository, mount **the fork** as the
+  submodule, keep the fork in step with `main` by hand, and open a pull request from it. Their
+  project's submodule then points at a fork, never at this repository.
+- A change to a package is two commits in two repositories and a pointer bump, by hand, every time.
+- A contributor to a package cannot change code and docs in one pull request.
+
+What the submodule also delivers has to keep arriving some other way: the guide
+(`PROJECT_AGENTS.md`), the four skills a project needs, Archify, and `bunx next build` as the check
+on a folder's shape.
+
+Facts that shape the answer:
+
+- A pull request's branch must be in the target repository or in a fork of it. A package's
+  repository cannot open one here from itself.
+- GitHub's documentation states that only a classic personal access token can write to a public
+  repository its user neither owns nor belongs to; a fine-grained token cannot. Secrets are not
+  passed to a workflow run triggered from a fork, and an organisation's secrets are scoped to that
+  organisation's repositories.
+- Packages are in three places: the `nepal-dev-com` organisation, the maintainer's personal account,
+  and other developers' accounts. Some of those repositories are private.
+- A push to `main` here publishes at once (ADR-0042). ADR-0047 decision 5 forbids any workflow in
+  this repository from reading a secret, and a test holds it.
+- `nepali-number` and `puncoz-com` already have their pages here.
+
+## Decision
+
+1. **A project's docs live in its own repository, in `docs/`.**
+
+   ```
+   docs/
+   ├── AGENTS.md          # the guide for people and agents (this repository's PROJECT_AGENTS.md)
+   ├── nepal-dev.json     # { "slug": "<slug>" }, and "repository": "<id>" in a project of several
+   ├── .agent-skills/     # nepal-dev-project-layout, -pages, -versions and nepal-dev-diagrams
+   ├── content/           # becomes content/<slug>/ here: meta.json, index.mdx, user-guide/, maintainer-guide/
+   └── diagrams/          # becomes diagrams/<slug>/ here: the Archify pairs
+   ```
+
+   `docs/content/` has exactly the shape ADR-0013, ADR-0015 and ADR-0024 give `content/<slug>/`.
+   Pages are unchanged: a `<Diagram>` still names `/diagrams/<slug>/<name>.html`. The slug is still
+   agreed with the owner (ADR-0010 decision 1).
+
+2. **This repository holds the published copy, and it changes by pull request.** `content/<slug>/`
+   and `diagrams/<slug>/` are a mirror of the project's `docs/content/` and `docs/diagrams/` on its
+   default branch: a file the project removed is removed here. Nobody edits a mirrored folder here
+   by hand, except the maintainer for an urgent correction, which the project then takes back with
+   `pull` (decision 7). `content/docs/` and `diagrams/docs/` are this site's own and are not mirrored.
+
+3. **Two composite actions in this repository do the work**, in `.github/actions/`:
+
+   - **`project-docs-check`** checks out this repository's `main`, mirrors the caller's `docs/` into
+     it, runs `bun install --frozen-lockfile` and `bunx next build`. It takes no secret.
+   - **`project-docs-sync`** mirrors the caller's `docs/` onto a fresh copy of this repository's
+     `main`, on the branch `sync/<slug>`, and pushes it with the credential the caller passes
+     (decision 5). It writes inside `content/<slug>/` and `diagrams/<slug>/` only, and refuses a slug
+     that fails the catalogue's rule or is reserved.
+
+   Both run `scripts/project-docs.mjs`, which has no dependencies. A project's workflow names an
+   action by full commit SHA. They are actions, not workflows: ADR-0047 decisions 1 and 5 stand
+   unchanged, and no workflow in this repository reads a secret or publishes.
+
+4. **A project carries one workflow, `.github/workflows/nepal-dev-docs.yml`**, copied from the
+   template in this repository:
+
+   - **`check`** on every pull request that touches `docs/**`: `project-docs-check`. Read-only token,
+     no secret, so it runs on a contributor's pull request from a fork.
+   - **`sync`** on a push to the default branch that touches `docs/**`: `project-docs-sync`.
+
+   A contributor to a package forks only that package, changes code and `docs/` together, and opens
+   one pull request. They need nothing from this repository.
+
+5. **The credential depends on who owns the project's repository.**
+
+   | The repository is in | The branch goes to | Credential | Pull request |
+   |---|---|---|---|
+   | `nepal-dev-com`, or the maintainer's own account | this repository, `sync/<slug>` | A GitHub App owned by `nepal-dev-com`, installed on this repository alone, with `contents: write` and `pull requests: write` and nothing else | Opened or updated by the action |
+   | Anyone else's account | their fork of this repository, `sync/<slug>` | A write deploy key on that fork alone | The action prints an *Open pull request* link in the run's summary; one click opens it, and later pushes update it |
+
+   - The App's key is an organisation secret shared with chosen repositories, and a repository
+     secret on the maintainer's own. It is kept in a GitHub environment limited to the default
+     branch, so a workflow on another branch cannot read it.
+   - The App is not on the bypass list of `main`'s ruleset. It cannot merge, and without the
+     `workflows` permission it cannot change a workflow.
+   - Nobody outside is given a credential of this repository. A fork is created once and never
+     maintained: every run starts from this repository's `main`.
+   - The classic `public_repo` token, which would also open the pull request, is not offered: it
+     can write to every public repository its owner has.
+
+6. **Review is the gate, as before.** A sync pull request is reviewed and merged by the maintainer
+   like any other; nothing merges by itself (ADR-0047 decision 7), and the merge publishes
+   (ADR-0042). `ci.yml` runs on it unchanged. ADR-0010 decisions 1, 2, 4 and 6 stand: one folder per
+   project, a project changes only its own folders, **public only** until an ADR decides private
+   documentation, and pages inside a project's folders need no ADR. ADR-0024 decision 4 stands, read
+   as *syncs* for *edits*: with `"repository": "<id>"` in `nepal-dev.json`, a non-primary repository
+   mirrors only its own folders and its `<id>-*` diagrams, and the primary everything else.
+
+7. **Three commands for a person or an agent**, run from a clone of this repository, each a script
+   in `package.json` over `scripts/project-docs.mjs`:
+
+   | Command | What it does |
+   |---|---|
+   | `bun run project:init <path-to-project>` | Writes `docs/AGENTS.md`, `docs/.agent-skills/`, `docs/nepal-dev.json`, the workflow, and a starting `docs/content/` when there is none. Run again, it refreshes the guide, the skills and the workflow and leaves the pages alone. |
+   | `bun run project:pull <path-to-project>` | Copies `content/<slug>/` and `diagrams/<slug>/` from this repository into the project's `docs/`: how a project that already has pages here takes them home. It refuses to overwrite a `docs/content/` that differs unless told to. |
+   | `bun run project:preview <path-to-project>` | Mirrors the project's `docs/` into the clone and keeps mirroring on every save, so `bun run dev` beside it shows the pages in the browser. |
+
+   Archify is run from the same clone, at the version this site's diagram shell is tested against
+   (ADR-0022). It is not copied into projects.
+
+8. **`PROJECT_AGENTS.md` and the four project skills are rewritten for this flow** and are what
+   `init` copies. A project's own `AGENTS.md` or `CLAUDE.md` gets a short block pointing at
+   `docs/AGENTS.md`. The submodule instructions are deleted.
+
+9. **This site gets a User guide, and it is the setup guide.** `content/docs/user-guide/`,
+   unversioned, with these pages:
+
+   | Page | Holds |
+   |---|---|
+   | Overview | What publishing here means, what is public, and the two ways in |
+   | Set up with an agent | The short prompt, the detailed prompt, and the steps an agent follows |
+   | Set up by hand | The same steps for a person, and the credential for each kind of repository |
+   | Bring existing docs home | `project:pull`, and removing the submodule |
+   | Preview on your machine | Cloning this repository, `project:preview` and `bun run dev` |
+   | How publishing works | The check, the sync pull request, review, and what a merge publishes |
+
+   The agent's instructions are the Markdown of *Set up with an agent*, at
+   `/docs/user-guide/set-up-with-an-agent.md`. The short prompt is one sentence naming that address.
+   The steps keep an agent to files inside the project and a clone of this public repository;
+   creating the App installation, the fork, the deploy key and the secrets are steps for the person.
+
+10. **The home page gains one section, *Add your planet***, after *Read it anywhere* and before the
+    Horizon: one plain sentence, the short prompt with a copy button, and a link to the User guide.
+    Its app flow is [`../app-flow/publish-your-docs.mdx`](../app-flow/publish-your-docs.mdx).
+
+11. **The two existing entries move.** `nepali-number` and `puncoz-com` take their pages home with
+    `pull`, add the workflow, and drop the submodule. Until a project has moved, its pages here are
+    edited as they are today.
+
+## Options considered
+
+| Concern | Option | Pros | Cons | Verdict |
+|---|---|---|---|---|
+| Where docs are written | A — in the project's `docs/`, mirrored here by CI | One pull request for code and docs; no fork or submodule to maintain; contributors never touch this repository | The published copy lags the project by one review; errors are found by CI, not by a local build of the whole site | Chosen |
+| Where docs are written | B — keep the submodule | Nothing to build | The fork, the pointer and two commits per change stay | Rejected |
+| Where docs are written | C — this repository pulls from a list of repositories | No credential in any project | Private repositories would have to grant read access; this repository's workflows would hold tokens, against ADR-0047 | Rejected |
+| Where docs are written | D — a broker endpoint here, trusting GitHub's OIDC identity | No fork and no secret anywhere | A server route holding an App key, with its own attack surface, on a site that has no server secrets at run time | Rejected for now |
+| Contributor's flow | A — sync from the project's default branch only | What is published always matches merged code; a contributor forks one repository | The docs pull request opens after the code merges | Chosen |
+| Contributor's flow | B — each contributor forks both and opens two pull requests | Docs reviewable here before the code merges | Setup on every contributor; the two can merge apart and drift | Rejected |
+| Outside credential | A — deploy key on the fork, one click to open the pull request | The key reaches one repository | A click per pull request | Chosen |
+| Outside credential | B — classic `public_repo` token | Fully automatic | Writes to every public repository the person owns | Rejected |
+| Shared code | A — composite actions in this repository | One place to fix; ADR-0047 untouched; tested here | Projects depend on this repository's history; a pinned SHA moves by hand or by Dependabot | Chosen |
+| Shared code | B — a reusable workflow here | The least text in a project | It would read a secret, against ADR-0047 decision 5 | Rejected |
+| Shared code | C — a self-contained workflow copied into each project | No dependency on this repository | Every fix is re-copied into every project | Rejected |
+| Shared code | D — a separate action repository | Its own versions and releases | A second repository to maintain and secure | Rejected |
+| Layout of `docs/` | A — `content/` and `diagrams/` beside the guide, the skills and `nepal-dev.json` | Mirrors this repository; the kit can never be published by mistake | One more level than plain `docs/` | Chosen |
+| Layout of `docs/` | B — pages directly in `docs/`, diagrams in `docs/_diagrams/` | Shorter paths | The guide and skills would sit among pages and need excluding by name | Rejected |
+| Archify | A — run from a clone of this repository | One version, the one the shell is tested against | Diagrams need the clone | Chosen |
+| Archify | B — copied into every project | No clone | A third-party tool, with scripts, spread across repositories and drifting | Rejected |
+| Local preview | A — mirror on save into a clone | Works whatever the bundler does with links; the same code path as the sync | The clone's working tree shows the project's files as changes | Chosen |
+| Local preview | B — a symlink from the clone into the project | Nothing to run | Whether Next.js and Fumadocs follow a link out of the project root is not verified | Rejected |
+| Agent instructions | A — a page's Markdown on this site | One reviewed source for people and agents; invariant 5 already serves it | An agent needs network access to read it | Chosen |
+| Agent instructions | B — a raw GitHub address | No site needed | A second copy of the steps to keep in step | Rejected |
+| Home page | A — one section before the Horizon | Found by anyone who reads to the end; the page's order stays | Below the fold | Chosen |
+| Home page | B — a header link as well | Always visible | A fourth nav item on phones; can be added later | Deferred |
+
+## Consequences
+
+**Positive**
+
+- A package's code and docs change in one pull request, and what is published matches what merged.
+- No maintainer keeps a fork or a submodule pointer current.
+- Docs errors show on the project's pull request, before merge.
+- Setting up is one prompt to an agent, or one command.
+
+**Negative / accepted trade-offs**
+
+- Every project depends on two actions in this repository; a breaking change to them breaks syncs
+  until projects move their pinned SHA.
+- The maintainer creates and guards a GitHub App, and reviews one pull request per sync.
+- A project outside the organisation clicks once per pull request.
+- A correction made here by hand is lost at the next sync unless the project takes it home.
+- The full site is not built on a contributor's machine unless they clone this repository.
+
+## Content invariants
+
+- **1, private stays private.** Unchanged and more exposed: a private repository could now sync by
+  adding a workflow. `init` and the guide say a private project adds nothing; the build still fails
+  on a `catalog` that is not `public`; and the maintainer's review of the sync pull request is the
+  control that holds.
+- **2 to 4.** Unchanged; the docs now sit beside the code they are checked against.
+- **5.** Unchanged, and relied on: the agent's instructions are a page's Markdown.
+
+## Security considerations
+
+- **Trust boundary.** Content crosses from repositories this site does not control into a public
+  site. It arrives only as a pull request, and a person merges it. No credential of this repository
+  leaves the organisation or the maintainer's account.
+- **The App.** Scope: this repository, contents and pull requests. It cannot merge to `main`, bypass
+  the ruleset or edit workflows. Whoever can change a workflow on the default branch of a repository
+  holding its key can push a branch here and open a pull request, and nothing more. The key is
+  listed in `security/secrets.mdx` by name, with where it lives.
+- **Forks.** A deploy key writes to one fork. A pull request from a fork runs `ci.yml` with a
+  read-only token and no secret (ADR-0049 decision 5).
+- **The check job** builds a contributor's pages on the project's runner with a read-only token and
+  no secret.
+- **Scope of a sync.** The action writes only inside the slug's two folders, so a sync cannot touch
+  `src/`, configuration, a workflow or another project's pages. A pull request that does is not a
+  sync and is reviewed as a change to the site.
+- **Instructions by address.** An agent told to follow a page of this site acts on what the page
+  says. The page is reviewed like any other, keeps the agent to file edits and a clone of this
+  repository, and leaves every credential step to the person.
+- **Residual risk accepted:** the reviewer of a sync pull request is the only control on what a
+  project publishes, as the committer was under ADR-0010.
+
+## Implementation notes
+
+- [x] `scripts/project-docs.mjs`: `mirror`, `init`, `pull`, `preview`; `package.json` scripts
+      `project:init`, `project:pull`, `project:preview`.
+- [x] `.github/actions/project-docs-check/action.yml` and `.github/actions/project-docs-sync/action.yml`,
+      every action inside them pinned to a commit SHA.
+- [x] The workflow template and the `AGENTS.md` block that `init` writes.
+- [x] `PROJECT_AGENTS.md` and the skills `nepal-dev-project-layout`, `-pages`, `-versions` and
+      `nepal-dev-diagrams` rewritten for `docs/`.
+- [x] `content/docs/user-guide/` with the six pages; `content/docs/meta.json` and `index.mdx`.
+- [x] The home page section, built with impeccable inside this ADR's app flow.
+- [ ] The owner, in GitHub: the App and its installation, the organisation secret and its
+      environment, and the ruleset's bypass list checked.
+- [ ] `nepali-number` and `puncoz-com` moved (decision 11).
+- [x] Tests (ADR-0007): the mirror copies and removes; it refuses a bad or reserved slug, a path
+      outside the two folders and a `pull` over differing pages; a non-primary repository mirrors
+      only its own folders; the actions and the template are pinned and read no secret by name
+      other than the caller's input; the home section renders its prompt and link. Not unit-tested:
+      the push and the pull request themselves, verified once against a test branch with the owner.
+- [ ] `bun run lint`, `bun run types:check` and `bunx next build` pass.
+
+## Docs to update on implementation
+
+- [x] `content/docs/maintainer-guide/app-flow/publish-your-docs.mdx` — status to Current
+- [x] `content/docs/maintainer-guide/app-flow/home-page.mdx` — the new section and the flow
+- [x] `content/docs/maintainer-guide/prd/publish-your-docs.mdx` — requirements and user stories
+- [x] `content/docs/maintainer-guide/sequence/project-docs-sync.mdx` — check, sync, review, publish
+- [x] `content/docs/maintainer-guide/dfd/system.mdx` — project repositories, the App and forks as sources across the boundary
+- [x] `content/docs/maintainer-guide/architecture/system.mdx` — the script, the actions and the kit
+- [x] `content/docs/maintainer-guide/security/secrets.mdx` and `threat-model.mdx` — the App key, deploy keys, the sync surface; `checklist.mdx` gains the checks for the App
+- [x] `AGENTS.md` — §1, §3, §8, §10, and `nepal-dev-site-picture`, `nepal-dev-stack-and-map`, `nepal-dev-docs-duties`
+- [x] `PROJECT_AGENTS.md`, `README.md`, `CONTRIBUTING.md`
+- [x] `content/docs/maintainer-guide/adr/index.mdx` — index row and status; ADR-0010's *Superseded by*

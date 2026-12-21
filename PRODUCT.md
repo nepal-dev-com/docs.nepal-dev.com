@@ -18,7 +18,7 @@ web
 - **Project stakeholders** — collaborators, clients or teammates reading the documentation of
   public and private projects by Nepalese developers.
 - **Authors** — Nepalese developers anywhere in the world, who write their package's or project's
-  pages from its own repository, through the submodule (ADR-0010), and keep them as their
+  pages in its own repository, proposed here by its CI (ADR-0050), and keep them as their
   single source of truth.
 - **AI tools and agents** — LLMs and coding agents that read the documentation as Markdown,
   through `llms.txt`, `llms-full.txt` and each page's Markdown route, without the site.

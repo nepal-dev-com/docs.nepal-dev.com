@@ -1,0 +1,59 @@
+---
+title: How publishing works
+description: What happens between a change to your docs folder and the page on Nepal Dev Verse - the check, the sync pull request, the review and the merge.
+---
+
+Your repository carries one workflow, `.github/workflows/nepal-dev-docs.yml`, with two jobs.
+
+| Job | When | What it does |
+|---|---|---|
+| `check` | Every pull request that touches `docs/` | Builds this site with your pages mirrored in. It uses no secret, so it also runs on a contributor's pull request from a fork. |
+| `sync` | A push to your default branch that touches `docs/` | Mirrors your pages onto this site's `main` as the branch `sync/<slug>` and proposes it. |
+
+## From a change to a page
+
+1. **Someone changes code and `docs/`** in one pull request to your repository.
+2. **`check` builds the site** with those pages. A failure names the file.
+3. **You merge.** `sync` runs.
+4. **A pull request appears on this site**, titled `docs(<slug>): sync from <your repository>@<commit>`.
+   With the organisation's App it opens by itself. With a fork, the run's summary holds the link
+   that opens it.
+5. **The site's maintainer reviews it and merges.** The merge publishes at once: the page, the search
+   index, `llms.txt`, the sitemap and the share image. Nothing merges by itself.
+
+If you merge again before the review, the same pull request is updated.
+
+## What a sync changes
+
+Only `content/<slug>/` and `diagrams/<slug>/` on this site. It is a mirror of your `docs/content/`
+and `docs/diagrams/`:
+
+- a page you add is added, and a page you change is changed;
+- **a page you remove is removed**;
+- `docs/AGENTS.md`, `docs/.agent-skills/` and `docs/nepal-dev.json` are never copied.
+
+In a project made of several repositories, each repository's sync mirrors only that repository's
+folders, and the primary repository's everything else.
+
+## What a sync refuses
+
+- A private repository.
+- A slug that is missing, malformed or reserved.
+- A symbolic link in `docs/content/` or `docs/diagrams/`.
+- A `docs/` without `content/`.
+
+## What is public
+
+Every file in `docs/content/` and every diagram's HTML, once merged here, and for good: removing a
+page later does not take back what was already read, indexed or copied. A page under
+`user-guide/dev/` is left out of search engines, and it can still be read by anyone with its address.
+
+## When something goes wrong
+
+| You see | Do |
+|---|---|
+| `check` fails | Read the file it names and fix it. [Preview on your machine](./preview-on-your-machine.mdx) runs the same build. |
+| `sync` says it needs `app-id` and `app-key`, or `fork` and `deploy-key` | The secret is missing from the `nepal-dev-docs` environment, or the job ran on a branch the environment does not allow: see [Set up by hand](./set-up-by-hand.mdx#4-the-credential). |
+| `sync` says nothing to sync | Your pages already match what this site has. |
+| The pull request waits | Reviews are done by a person. Mention it in the pull request if it is urgent. |
+| The published page differs from yours | It was corrected on the site: see [Bring existing docs home](./bring-existing-docs-home.mdx#later-taking-a-correction-home). |

@@ -1,11 +1,11 @@
 ---
 name: nepal-dev-project-versions
-description: "For a consuming repository versioning its User guide docs in the Nepal Dev Verse docs submodule: version lines (dev, latest, legacy), the version, channel and name fields in a line's meta.json, URL segments, how to cut a release, and links that do not go stale. Read before creating or changing a version line, releasing, or linking to a versioned page."
+description: "For a package or project versioning its Nepal Dev Verse User guide in its own repository, in docs/content/user-guide/: version lines (dev, latest, legacy), the version, channel and name fields in a line's meta.json, URL segments, how to cut a release, and links that do not go stale. Read before creating or changing a version line, releasing, or linking to a versioned page."
 ---
 
 # nepal-dev-project-versions
 
-Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `PROJECT_AGENTS.md`. Links are relative to this file.
+Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `PROJECT_AGENTS.md`, which a project holds as `docs/AGENTS.md`. Links are relative to this file in the site's repository.
 
 ## First
 

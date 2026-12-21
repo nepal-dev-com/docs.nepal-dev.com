@@ -1,0 +1,103 @@
+---
+title: "App flow — publish your docs"
+description: "How a maintainer gets from the home page's prompt to their project's pages on the site: the Add your planet section, the User guide and the sync pull request."
+---
+
+- **Status:** Current
+- **Last updated:** 2026-12-20
+- **Related ADRs:** [ADR-0050](../adr/ADR-0050-projects-keep-their-docs-in-their-own-repository-and-ci-proposes-them-here.mdx)
+
+> Snapshot of the system as it stands today. Edit in place; never record what changed.
+
+How a maintainer puts a package's or project's docs on this site (ADR-0050): the home page's
+*Add your planet* section, this site's User guide, and what happens in their own repository
+afterwards. Sample values are invented (ADR-0008): `lodestar` is not a real package. Phone width
+first.
+
+The flow and the screen are drawn with Archify; the page shows them and its Markdown carries their
+Mermaid (ADR-0022). Their sources are in `diagrams/docs/`: `publish-your-docs.json` for the flow
+and `publish-your-docs-screen-1.json` for the screen.
+
+## Entry points
+
+- **The home page**, `/`: the *Add your planet* section, after *Read it anywhere* and before the
+  Horizon. Everyone sees it.
+- **This site's User guide**, from `/docs/user-guide/publish-your-docs`: from the section's link, from the guide switch on
+  any page of `/docs`, from search, and from the planet card for Nepal Dev Verse Docs.
+- **An agent** reaches the steps as Markdown, at `/docs/user-guide/set-up-with-an-agent.md`, and
+  through `/llms.txt`.
+- Nothing here needs an account. The credentials a sync uses are set up in GitHub, not on this site.
+
+## Flow
+
+<Diagram src="/diagrams/docs/publish-your-docs.html" title="Publish your docs">
+
+```mermaid
+flowchart LR
+  H["Home page<br/>Add your planet"] -->|Read the guide| G["User guide<br/>Set up with an agent"]
+  H -->|Copy prompt| S["docs/ and the workflow<br/>in the project's repository"]
+  G -->|agent follows the page's Markdown| S
+  S -->|project:preview| V["Local preview<br/>a clone, mirrored on save"]
+  S -->|pull request| C["Check<br/>on each pull request"]
+  C -->|fails: fix the pages| S
+  C -->|passes, merged| Y["Sync<br/>on merge to the default branch"]
+  Y -->|branch sync/lodestar| R["Sync pull request<br/>reviewed by the maintainer"]
+  R -->|merged: published| P["The project's pages<br/>/lodestar"]
+```
+
+</Diagram>
+
+Only the first two boxes are screens of this site. The rest happens in the project's repository
+and on GitHub, and ends on an ordinary docs page.
+
+## Screens
+
+### 1. `Add your planet` — `/`
+
+<Diagram src="/diagrams/docs/publish-your-docs-screen-1.html" title="Screen 1 — Add your planet">
+
+```mermaid
+block-beta
+  columns 4
+  h["Add your planet"]:4
+  p["Publish your package's or project's docs here. They stay in your repository."]:4
+  prompt["Set up Nepal Dev Verse docs in this repository. Read …/docs/user-guide/set-up-with-an-agent.md and follow it."]:4
+  copy["Copy prompt"]:2 guide["Read the guide →"]:2
+  s1["1 · Your agent sets up docs/"]:4
+  s2["2 · Your CI checks every change"]:4
+  s3["3 · A reviewed pull request publishes it"]:4
+```
+
+</Diagram>
+
+The heading is a place name and stands beside a plain sentence (DESIGN.md, *The Places, Not
+Controls Rule*); the two controls keep plain names. The prompt is shown in full, in the site's
+code face, and holds this site's real address. *Copy prompt* puts exactly that text on the
+clipboard. *Read the guide* opens `/docs/user-guide/publish-your-docs`. The three lines under them are text, not
+links.
+
+Desktop: the sentence and the three lines sit in one column, the prompt and its two controls in
+the other.
+
+**States**
+
+- Empty: none; the section does not depend on the catalogue.
+- Loading: none; prerendered. The prompt is readable and selectable without scripts, and *Read the
+  guide* is a link. *Copy prompt* needs scripts.
+- Not found, Refused: not applicable; the section is public and part of `/`.
+- Error: a failed copy leaves the button as it was; the prompt can still be selected by hand.
+- Degraded: without `SITE_URL` the prompt names the address as a path only, and the guide says so.
+  With reduced motion the section appears without its entrance.
+- Success: the button reads *Copied* for a moment, announced to assistive technology, then returns.
+
+### 2. The User guide — `/docs/user-guide/…`
+
+Ordinary docs pages in the notebook layout, with no new control: *Publish your docs here* and five
+more pages (ADR-0050 decision 9). `/docs` gains a User guide, so its sidebar shows the guide switch
+([The guide switch](./guide-switch.mdx)) and its planet header both sides. Each prompt on *Set up
+with an agent* is a code block with Fumadocs' own copy button. The wireframes are those of
+[Docs sidebars](./docs-sidebars.mdx) and [Site pages](./site-pages.mdx).
+
+**States**
+
+- As any docs page. Markdown entry point: `/docs/user-guide/<page>.md`.

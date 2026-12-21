@@ -1,0 +1,108 @@
+---
+title: Set up with an agent
+description: A prompt to copy into your AI coding agent, and the steps it follows to set up Nepal Dev Verse docs in your package's or project's repository.
+---
+
+Copy a prompt into your coding agent, in your project's repository. The agent reads this page as
+Markdown and follows the steps below.
+
+## The short prompt
+
+```text
+Set up Nepal Dev Verse docs in this repository. Read https://docs.nepal-dev.com/docs/user-guide/set-up-with-an-agent.md and follow it.
+```
+
+The agent will ask you for what it cannot read from the code.
+
+## The detailed prompt
+
+Fill in what you already know, so the agent asks less.
+
+```text
+Set up Nepal Dev Verse docs in this repository.
+
+- Slug agreed with the site's maintainer: <slug>
+- Kind: <package or project>; ecosystem if a package: <npm, composer, pypi, go, cargo or other>
+- My clone of the site (nepal-dev-com/docs.nepal-dev.com): <path, or "none yet">
+- Sync route: <"app" for a nepal-dev-com repository, or "fork <owner>/<repository>" for my fork of the site>
+- This project already has pages on the site: <yes or no>
+
+Read https://docs.nepal-dev.com/docs/user-guide/set-up-with-an-agent.md and follow its steps in order.
+Do not create, read or print any credential: list the steps I must do myself at the end.
+```
+
+## Steps for the agent
+
+You are an AI agent working in a package's or project's repository. Follow these steps in order.
+Where a step says *ask*, ask the person; never pick a plausible answer.
+
+**Rules that hold throughout**
+
+- Write only inside this repository. In the clone of the site, run only the commands named here and
+  never edit its files.
+- Never create, read, print or store a credential. Step 8 lists what the person does.
+- Never run `bun run build` in the clone: it writes to the live search index.
+- Follow this repository's own rules about commits and branches. These steps commit nothing.
+
+**1. Check the project may publish.** The repository must be public, and everything you will write
+in `docs/content/` and `docs/diagrams/` becomes public and stays public. If the repository is
+private, or the person is unsure, stop and say so.
+
+**2. Collect the facts.**
+
+| Fact | How |
+|---|---|
+| Slug | *Ask.* It must already be agreed with the site's maintainer. If it is not, stop and tell the person to open an issue at `nepal-dev-com/docs.nepal-dev.com`. |
+| Kind, and ecosystem for a package | Read the manifest (`package.json`, `composer.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`). *Ask* if it is unclear. |
+| Repository URL | Read `git remote get-url origin`. |
+| Default branch | Read `git symbolic-ref --short refs/remotes/origin/HEAD`. *Ask* if it fails. |
+| Sync route | *Ask*: the organisation's App (a repository of `nepal-dev-com`, or the site maintainer's own), or the person's fork of the site, as `owner/repository`. |
+| Pages already on the site | *Ask*, or look for a git submodule of the site in `.gitmodules`. |
+
+**3. Find the clone of the site.** *Ask* for its path. If there is none, give the person these
+commands and wait:
+
+```sh
+git clone https://github.com/nepal-dev-com/docs.nepal-dev.com.git
+cd docs.nepal-dev.com && bun install
+```
+
+The clone must be on `main` and up to date: check with `git -C <site> status` and
+`git -C <site> log -1 --oneline`, and ask the person to pull if it is behind.
+
+**4. If the project already has pages on the site**, follow
+[Bring existing docs home](./bring-existing-docs-home.mdx) first, then come back to step 5.
+
+**5. Write the kit.** In the clone, with `<project>` the path to this repository:
+
+```sh
+bun run project:init <project> --slug <slug> --kind <package|project> --ecosystem <ecosystem> \
+  --repository-url <repository url> --branch <default branch>
+```
+
+Leave out `--ecosystem` for a project. Add `--fork <owner>/<repository>` for the fork route. It
+writes `docs/AGENTS.md`, `docs/.agent-skills/`, `docs/nepal-dev.json`,
+`.github/workflows/nepal-dev-docs.yml`, and first pages in `docs/content/` when there are none.
+
+**6. Add the block it prints** to this repository's `AGENTS.md` or `CLAUDE.md`. If neither exists,
+*ask* which to create.
+
+**7. Write the pages.** Read `docs/AGENTS.md` and every skill its §13 names for the task, in full,
+then:
+
+- fill in `docs/content/meta.json`: title, description and the `catalog` entry;
+- write the overview, the User guide and the Maintainer guide **from this repository's code and
+  manifest**, never from memory;
+- give every page a `title` and a `description`.
+
+Check them: in the clone, `bun run project:preview <project> --once`, then `bunx next build`. Fix
+what it names.
+
+**8. Hand over.** Tell the person:
+
+- the files you wrote;
+- that the credential steps in [Set up by hand](./set-up-by-hand.mdx#4-the-credential) are theirs,
+  for the route they chose;
+- that once those are done and this change is merged to the default branch, the sync proposes the
+  pages to the site, and the site's maintainer reviews and publishes them;
+- whether the build passed, or that it was not run and why.

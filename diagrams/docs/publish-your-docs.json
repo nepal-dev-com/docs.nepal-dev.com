@@ -1,0 +1,167 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "App flow: publish your docs",
+    "subtitle": "From the home page's prompt to a project's pages on the site, through its own repository and a reviewed pull request",
+    "quality_profile": "showcase",
+    "output": "publish-your-docs.html"
+  },
+  "lanes": [
+    {
+      "id": "site",
+      "label": "This site"
+    },
+    {
+      "id": "project",
+      "label": "The project's repository"
+    },
+    {
+      "id": "docsrepo",
+      "label": "The docs repository"
+    }
+  ],
+  "mainPath": [
+    "home",
+    "guide",
+    "setup",
+    "check",
+    "sync",
+    "review",
+    "published"
+  ],
+  "nodes": [
+    {
+      "id": "home",
+      "lane": "site",
+      "col": 0,
+      "type": "frontend",
+      "label": "Home page",
+      "sublabel": "Add your planet"
+    },
+    {
+      "id": "guide",
+      "lane": "site",
+      "col": 1,
+      "type": "frontend",
+      "label": "User guide",
+      "sublabel": "Set up with an agent"
+    },
+    {
+      "id": "setup",
+      "lane": "project",
+      "col": 2,
+      "type": "backend",
+      "label": "docs/ and the workflow",
+      "sublabel": "written by the agent or by hand"
+    },
+    {
+      "id": "preview",
+      "lane": "project",
+      "col": 1,
+      "type": "external",
+      "label": "Local preview",
+      "sublabel": "a clone, mirrored on save"
+    },
+    {
+      "id": "check",
+      "lane": "project",
+      "col": 3,
+      "type": "backend",
+      "label": "Check",
+      "sublabel": "on each pull request"
+    },
+    {
+      "id": "sync",
+      "lane": "project",
+      "col": 4,
+      "type": "backend",
+      "label": "Sync",
+      "sublabel": "on merge to the default branch"
+    },
+    {
+      "id": "review",
+      "lane": "docsrepo",
+      "col": 5,
+      "type": "backend",
+      "label": "Sync pull request",
+      "sublabel": "reviewed by the maintainer"
+    },
+    {
+      "id": "published",
+      "lane": "site",
+      "col": 5,
+      "type": "frontend",
+      "label": "The project's pages",
+      "sublabel": "/lodestar"
+    }
+  ],
+  "edges": [
+    {
+      "id": "to_guide",
+      "from": "home",
+      "to": "guide",
+      "label": "Read the guide",
+      "variant": "emphasis"
+    },
+    {
+      "id": "copy",
+      "from": "home",
+      "to": "setup",
+      "label": "Copy prompt",
+      "variant": "default",
+      "role": "branch"
+    },
+    {
+      "id": "follow",
+      "from": "guide",
+      "to": "setup",
+      "label": "agent follows the page's Markdown",
+      "variant": "emphasis"
+    },
+    {
+      "id": "see",
+      "from": "setup",
+      "to": "preview",
+      "label": "project:preview",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "pr",
+      "from": "setup",
+      "to": "check",
+      "label": "pull request",
+      "variant": "emphasis"
+    },
+    {
+      "id": "merge",
+      "from": "check",
+      "to": "sync",
+      "label": "passes, merged",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fix",
+      "from": "check",
+      "to": "setup",
+      "label": "fails: fix the pages",
+      "variant": "dashed",
+      "role": "return"
+    },
+    {
+      "id": "open",
+      "from": "sync",
+      "to": "review",
+      "label": "branch sync/lodestar",
+      "variant": "emphasis"
+    },
+    {
+      "id": "publish",
+      "from": "review",
+      "to": "published",
+      "label": "merged: published",
+      "variant": "emphasis"
+    }
+  ]
+}

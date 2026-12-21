@@ -28,7 +28,7 @@ Everything lives under `content/`, and **everything there is published** (§6.1,
 
 | Kind | Where | Rule |
 |---|---|---|
-| **Package and project documentation** | `content/<slug>/`, except `content/docs/maintainer-guide/` | The product: what readers come for. Written and updated freely within the approved content conventions and the invariants (§6). |
+| **Package and project documentation** | `content/<slug>/`, except `content/docs/maintainer-guide/` | The product: what readers come for. A project's folder is a mirror of its own repository's `docs/content/`, changed there and synced by pull request (ADR-0050); `content/docs/user-guide/` is this site's own, written here. Within the approved content conventions and the invariants (§6). |
 | **Decisions** | `content/docs/maintainer-guide/adr/` | Immutable once approved. Superseded, never edited (one rewording of earlier names, ADR-0038). |
 | **Living design documents** | everything else under `content/docs/maintainer-guide/` | Describe this site **as it stands right now**, and are edited in place. |
 
@@ -96,5 +96,5 @@ required, write it.** Start from [`content/docs/maintainer-guide/_templates/`](.
 | The living design documents | The code no longer matches them. An implementation is **not complete** while a design document contradicts it. |
 | `AGENTS.md` (this file) | The way work is done changes — conventions, commands, structure, rules, stack |
 | `README.md` | What the project is, how to run it, or how it is laid out changes |
-| `PROJECT_AGENTS.md` | Anything changes how consuming repositories work here: folder layout, page format, invariants, git flow, commands, or a rule in this file they must follow. **Keep it in step with `AGENTS.md` in the same change.** |
+| `PROJECT_AGENTS.md`, the `nepal-dev-project-*` skills, `project-kit/` and `content/docs/user-guide/` | Anything changes how projects publish here: the `docs/` layout, page format, invariants, the sync, commands, or a rule in this file they must follow. Projects hold copies, refreshed by `project:init` (ADR-0050). **Keep it in step with `AGENTS.md` in the same change.** |
 | `content/docs/maintainer-guide/adr/index.mdx` | An ADR is written or changes status — keep the index and the next free number accurate |

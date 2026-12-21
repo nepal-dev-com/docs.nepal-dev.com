@@ -1,29 +1,31 @@
 ---
 name: nepal-dev-project-layout
-description: "For a consuming repository documenting its package or project in the Nepal Dev Verse docs submodule: where everything goes (content/[project-slug]/ and diagrams/[project-slug]/), the catalogue entry in meta.json, the overview and sidebar order, and a project made of several repositories. Read before creating a project folder, editing a meta.json or catalog, or working on a multi-repository project."
+description: "For a package or project documenting itself in Nepal Dev Verse from its own repository: where everything goes (docs/content/ and docs/diagrams/, mirrored to the site), the catalogue entry in meta.json, the overview and sidebar order, and a project made of several repositories. Read before creating a project folder, editing a meta.json or catalog, or working on a multi-repository project."
 ---
 
 # nepal-dev-project-layout
 
-Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `PROJECT_AGENTS.md`. Links are relative to this file.
+Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `PROJECT_AGENTS.md`, which a project holds as `docs/AGENTS.md`. Links are relative to this file in the site's repository.
 
 ## First
 
-- Edit only `content/<project-slug>/` and `diagrams/<project-slug>/`. Anything else is a change to the site: propose it.
+- Write only `docs/content/` and `docs/diagrams/` in your repository. Anything else on the site is a change to the site: propose it.
 - The slug, the list of repositories, their ids and which one is primary are agreed with the owner. Don't invent them.
 - `visibility` must be `public`. A private repository is listed without `url`, or not at all: ask the owner.
 - `featured` is the owner's call.
-- On a multi-repository project, only the primary repository edits the shared files.
+- On a multi-repository project, only the primary repository writes the shared files.
 
 ## Where everything goes (`PROJECT_AGENTS.md` §3)
 
-Each project or package has one folder, **`content/<project-slug>/`**, published at
-**`/<project-slug>`**, and its diagrams in **`diagrams/<project-slug>/`**. Those two are yours.
+Each project or package writes its pages in **`docs/content/`** of its own repository, published at
+**`/<project-slug>`**, and its diagrams in **`docs/diagrams/`**. The sync mirrors them to the site's
+`content/<project-slug>/` and `diagrams/<project-slug>/` (ADR-0050). The slug is in
+`docs/nepal-dev.json`.
 
 A package, which always has version lines:
 
 ```
-content/<project-slug>/
+docs/content/
 ├── meta.json              # title, description and the `catalog` entry (§3.1)
 ├── index.mdx              # the overview, at /<project-slug>
 ├── user-guide/                   # USER DOCS (§4.1), one folder per version (§5)
@@ -43,7 +45,7 @@ content/<project-slug>/
     ├── adr/               # your ADRs, if you keep them: index.mdx + ADR-NNNN-*.mdx
     └── ...                # architecture, local setup, tests, releasing, contributing
 
-diagrams/<project-slug>/
+docs/diagrams/
 ├── request-flow.json      # the Archify source (not served)
 └── request-flow.html      # the checked Archify view, published at /diagrams/<project-slug>/request-flow.html
 ```
@@ -56,23 +58,24 @@ repository (§6).
 
 | File | Address |
 |---|---|
-| `content/<slug>/index.mdx` | `/<slug>` |
-| `content/<slug>/user-guide/<line>/<page>.mdx` | `/<slug>/user-guide/<line's URL segment>/<page>` |
-| `content/<slug>/user-guide/<page>.mdx` (a project without lines) | `/<slug>/user-guide/<page>` |
-| `content/<slug>/maintainer-guide/<page>.mdx` | `/<slug>/maintainer-guide/<page>` |
-| `content/<slug>/maintainer-guide/adr/index.mdx` | `/<slug>/maintainer-guide/adr` |
-| `diagrams/<slug>/<diagram>.html` | `/diagrams/<slug>/<diagram>.html` |
+| `docs/content/index.mdx` | `/<slug>` |
+| `docs/content/user-guide/<line>/<page>.mdx` | `/<slug>/user-guide/<line's URL segment>/<page>` |
+| `docs/content/user-guide/<page>.mdx` (a project without lines) | `/<slug>/user-guide/<page>` |
+| `docs/content/maintainer-guide/<page>.mdx` | `/<slug>/maintainer-guide/<page>` |
+| `docs/content/maintainer-guide/adr/index.mdx` | `/<slug>/maintainer-guide/adr` |
+| `docs/diagrams/<diagram>.html` | `/diagrams/<slug>/<diagram>.html` |
 
 **Rules for the folders:**
 
-- **The slug is agreed with the owner** when the folder is first created. Don't invent one.
-  `docs` is taken: it is this site.
-- **Edit only your folders.** A change anywhere else, such as another project's pages, `src/`,
-  configuration, dependencies, `AGENTS.md` or this site's own pages in `content/docs/`, is a change
-  to the site itself. It goes through this repository's ADR process (`AGENTS.md` §2): propose it,
-  don't make it.
-- **Writing and updating pages inside your folders needs no ADR**, as long as they follow this
-  guide.
+- **The slug is agreed with the owner** before the first sync. Don't invent one.
+  `docs` is taken: it is the site itself.
+- **Only those two folders are published.** `docs/AGENTS.md`, `docs/.agent-skills/` and
+  `docs/nepal-dev.json` never are.
+- **Anything else on the site**, such as another project's pages, its code, its configuration or an
+  MDX component, is a change to the site itself: propose it in an issue at
+  `nepal-dev-com/docs.nepal-dev.com`.
+- **Writing and updating pages inside your folders needs no ADR of the site**, as long as they
+  follow this guide.
 
 ### 3.1 The catalogue entry
 
@@ -120,8 +123,8 @@ The root `meta.json` carries the entry that the home page, search and `llms.txt`
 A project made of several repositories, such as a frontend, a backend and an API, is still one
 folder, one overview and one planet
 ([ADR-0024](../../content/docs/maintainer-guide/adr/ADR-0024-a-project-can-span-several-repositories.mdx)).
-Each repository includes this submodule and writes its own folders. Both sets of docs (§4) apply to
-each repository.
+Each repository has its own `docs/`, with the same slug and its own `"repository": "<id>"` in
+`docs/nepal-dev.json`, and writes its own folders. Both sets of docs (§4) apply to each repository.
 
 ```json
 "catalog": {
@@ -147,6 +150,8 @@ each repository.
   repository folder shows as a sidebar station titled with the repository's `name`, unless its
   `meta.json` sets a `title`.
 
+  As the site holds them, mirrored from the three repositories:
+
   ```
   content/acme/
   ├── meta.json        # catalog.repositories: frontend (primary), backend, api
@@ -162,11 +167,11 @@ each repository.
       └── api/
   ```
 
-- **Who edits what.** The **primary** repository edits the root `meta.json`, `index.mdx`,
+- **Who writes what.** The **primary** repository writes the root `meta.json`, `index.mdx`,
   `user-guide/meta.json`, `maintainer-guide/meta.json`, each line's `meta.json`, every page outside a
-  repository folder, and does releases. **Every other repository** edits only its own folders
-  and its diagrams, named `diagrams/<project-slug>/<id>-<slug>.json` and `.html`. Need a change
+  repository folder, and does releases. **Every other repository** writes only its own folders
+  and its diagrams, named `docs/diagrams/<id>-<name>.json` and `.html`; its sync mirrors nothing else. Need a change
   outside your folders? Ask the primary repository's maintainers or the owner. The build cannot
-  check this rule; keep to it.
+  check which repository wrote a shared file; keep to the rule.
 - **The list of repositories, their ids and which one is primary** are agreed with the owner,
   like the slug.

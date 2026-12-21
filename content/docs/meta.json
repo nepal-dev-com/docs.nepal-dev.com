@@ -1,11 +1,15 @@
 {
   "title": "Nepal Dev Verse Docs",
-  "description": "This documentation site: how it is organised, built and decided.",
+  "description": "How to publish your package's or project's docs here, and how this site is organised, built and decided.",
   "catalog": {
     "kind": "project",
     "visibility": "public",
     "repository": "https://github.com/nepal-dev-com/docs.nepal-dev.com",
     "featured": false
   },
-  "pages": ["index", "maintainer-guide"]
+  "pages": [
+    "index",
+    "user-guide",
+    "maintainer-guide"
+  ]
 }

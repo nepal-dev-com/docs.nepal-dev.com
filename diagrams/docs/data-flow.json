@@ -37,8 +37,8 @@
     {
       "id": "consumer",
       "type": "external",
-      "label": "Consuming repos",
-      "sublabel": "submodule",
+      "label": "Project repos",
+      "sublabel": "docs/ and their own CI",
       "stage": 0,
       "row": 2
     },
@@ -166,8 +166,8 @@
     {
       "id": "consumer-in",
       "from": "consumer",
-      "to": "content",
-      "label": "pages, owner commits",
+      "to": "ci",
+      "label": "sync pull request",
       "variant": "default"
     },
     {

@@ -62,13 +62,20 @@ yet** besides the site itself, so the home page shows its empty states.
   with no section heading, private projects beyond an asteroid belt (three invented names from
   `src/components/home/private-projects.ts`, shown to everyone by the owner's decision; never a
   real private name there), Two sides of every planet, Every moon and "Read it anywhere"
-  (terminal tabs and the live page actions).
+  (terminal tabs and the live page actions), then *Add your planet* (ADR-0050): the short prompt for a
+  coding agent in a window, *Copy prompt*, *Read the guide* to `/docs/user-guide/publish-your-docs`,
+  and three numbered lines.
 - **Cache Components is on** (ADR-0016). Every page and route handler is prerendered; use
   `use cache` and `<Suspense>`, not route segment configs such as `revalidate`. The one
   exception, by the owner's choice: the docs page (`src/app/(site)/(docs)/[...slug]/page.tsx`) exports
   `instant = false`, opting it out of the development-only instant-navigation check. Its whole
   body comes from the slug, so a `<Suspense>` boundary would put a skeleton in every page's
   static HTML and hide the content without scripts.
+- **Projects publish from their own repository** (ADR-0050). A project's `docs/content/` and
+  `docs/diagrams/` are mirrored into `content/<slug>/` and `diagrams/<slug>/` by a sync pull request
+  its CI opens, on the branch `sync/<slug>`; the owner reviews and merges it. This site's User guide,
+  `content/docs/user-guide/`, is the setup guide, and its *Set up with an agent* page is what a
+  coding agent reads as Markdown.
 - **Also here:** Algolia search, `llms.txt` / `llms-full.txt` and per-page Markdown.
 - **Readers are counted** (ADR-0041): Vercel Web Analytics and Speed Insights, cookieless, on builds
   that run on Vercel; Google Analytics 4 loaded directly (no Tag Manager) under Consent Mode v2 when

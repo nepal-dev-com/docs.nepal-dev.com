@@ -40,7 +40,7 @@ export function workflowProblems(file: string, text: string): string[] {
   if (/\bsecrets\./.test(code)) {
     problems.push(`${file}: no workflow reads a secret`);
   }
-  if (/\b(?:bun|npm|pnpm|yarn)\s+run\s+build\b/.test(code) || /sync-content|\bvercel\b/.test(code)) {
+  if (publishes(code)) {
     problems.push(`${file}: a workflow never publishes; the check is "bunx next build"`);
   }
   const count = (pattern: RegExp) => (code.match(pattern) ?? []).length;
@@ -55,6 +55,72 @@ export function workflowProblems(file: string, text: string): string[] {
   const here = `    if: github.repository == '${checkedRepository}'`;
   if (conditions.length !== jobs || conditions.some((line) => line.trimEnd() !== here)) {
     problems.push(`${file}: every job runs in ${checkedRepository} only, and on no other condition`);
+  }
+  return problems;
+}
+
+const publishes = (code: string) => /\b(?:bun|npm|pnpm|yarn)\s+run\s+build\b/.test(code) || /sync-content|\bvercel\b/.test(code);
+
+/** What breaks ADR-0050 decision 3 in a composite action of this repository: it is given its credential, and never publishes. */
+export function actionProblems(file: string, text: string): string[] {
+  const problems: string[] = [];
+  const code = withoutComments(text);
+  if (!/^runs:\n {2}using: composite$/m.test(code)) {
+    problems.push(`${file}: an action here is a composite action`);
+  }
+  for (const match of code.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
+    if (!pinned.test(match[1])) {
+      problems.push(`${file}: ${match[1]} is not pinned to a full commit SHA`);
+    }
+  }
+  if (/\bsecrets\./.test(code)) {
+    problems.push(`${file}: an action reads no secret by name; its caller passes the credential as an input`);
+  }
+  if (/\$\{\{\s*inputs\.[\w-]+\s*\}\}/.test(code.replace(/^ {8}[A-Z_]+: \$\{\{ inputs\.[\w-]+ \}\}$/gm, ''))) {
+    problems.push(`${file}: an input reaches a step through "env", never inside a command`);
+  }
+  if (publishes(code)) {
+    problems.push(`${file}: an action never publishes; the check is "bunx next build"`);
+  }
+  const count = (pattern: RegExp) => (code.match(pattern) ?? []).length;
+  if (count(/persist-credentials: false/g) !== count(/uses:\s*actions\/checkout@/g)) {
+    problems.push(`${file}: every checkout sets "persist-credentials: false"`);
+  }
+  return problems;
+}
+
+/** What breaks ADR-0050 decisions 4 and 5 in a workflow template that `project:init` writes into a project. */
+export function projectWorkflowProblems(file: string, text: string): string[] {
+  const problems: string[] = [];
+  const code = withoutComments(text);
+  const own = new RegExp(`^${checkedRepository.replace(/\./g, '\\.')}/\\.github/actions/project-docs-(?:check|sync)@__REF__$`);
+  for (const match of code.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
+    if (!pinned.test(match[1]) && !own.test(match[1])) {
+      problems.push(`${file}: ${match[1]} is neither pinned to a full commit SHA nor one of this repository's actions at __REF__`);
+    }
+  }
+  if (!/^permissions:\n {2}contents: read\n(?! )/m.test(code) || /^\s+[a-z-]+: write\b/m.test(code)) {
+    problems.push(`${file}: permissions must be exactly "contents: read", for every job`);
+  }
+  if (code.includes('pull_request_target')) {
+    problems.push(`${file}: pull_request_target runs a fork's change with the repository's token`);
+  }
+  const job = (name: string) => code.split(new RegExp(`^ {2}${name}:\\s*$`, 'm'))[1]?.split(/^ {2}\S/m)[0] ?? '';
+  if (jobNames(code).join(',') !== 'check,sync') {
+    problems.push(`${file}: the jobs are check and sync`);
+  }
+  if (/\bsecrets\./.test(job('check')) || !job('check').includes("    if: github.event_name == 'pull_request'\n")) {
+    problems.push(`${file}: check runs on pull requests and reads no secret`);
+  }
+  if (!job('sync').includes("    if: github.event_name == 'push'\n") || !/^ {4}environment: nepal-dev-docs$/m.test(job('sync'))) {
+    problems.push(`${file}: sync runs on a push, in the environment that guards its key`);
+  }
+  const count = (pattern: RegExp) => (code.match(pattern) ?? []).length;
+  if (count(/persist-credentials: false/g) !== count(/uses:\s*actions\/checkout@/g)) {
+    problems.push(`${file}: every checkout sets "persist-credentials: false"`);
+  }
+  if (count(/^ {4}timeout-minutes: \d+/gm) !== 2) {
+    problems.push(`${file}: every job has a timeout`);
   }
   return problems;
 }

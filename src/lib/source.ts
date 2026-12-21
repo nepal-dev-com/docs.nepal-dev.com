@@ -20,6 +20,8 @@ const docs = defineDocs({
   dir: 'content',
   docs: {
     schema: pageSchema,
+    // The sidebar's ADR statuses and the reading time read every page's text while rendering (ADR-0018, ADR-0019).
+    async: false,
     // From `git log`, for the sitemap and `article:modified_time` (ADR-0035 decision 5).
     lastModified: true,
     // ADR-0022: the shape check runs before Fumadocs' own plugins; Markdown keeps a diagram's Mermaid.

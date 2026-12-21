@@ -48,7 +48,7 @@ theirs alone: no vendored or installed skill takes it.
 | [nepal-dev-docs-duties](./nepal-dev-docs-duties/SKILL.md) | Kinds of document, page format, required design documents | add or edit a page under `content/`, or finish an implementation |
 | [nepal-dev-diagrams](./nepal-dev-diagrams/SKILL.md) | Mermaid and Archify: running, publishing, what the build rejects | write or change a diagram, a flow or a wireframe |
 | [nepal-dev-security-check](./nepal-dev-security-check/SKILL.md) | The per-change check, audits, tool-specific rules | touch a secret, an env var, a route handler, a third party, input or logging |
-| [nepal-dev-project-layout](./nepal-dev-project-layout/SKILL.md) | A consuming repository's folders, catalogue entry, several repositories | create a project folder or edit its `meta.json` |
+| [nepal-dev-project-layout](./nepal-dev-project-layout/SKILL.md) | A project's `docs/` folders, catalogue entry, several repositories | create a project folder or edit its `meta.json` |
 | [nepal-dev-project-pages](./nepal-dev-project-pages/SKILL.md) | Use and Maintain, what every page must do | write a project's or package's page |
 | [nepal-dev-project-versions](./nepal-dev-project-versions/SKILL.md) | Version lines and releasing | create or change a version line |
 

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Screen 1 — Add your planet",
+    "subtitle": "Wireframe at phone width, drawn from its Mermaid version · publish your docs",
+    "output": "publish-your-docs-screen-1.html",
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "legend": { "entries": { "backend": { "label": "Control or link" }, "database": { "label": "Code or Markdown" }, "external": { "label": "Content" } } }
+  },
+  "components": [
+    { "id": "h", "type": "external", "label": "Add your planet", "pos": [40, 60], "size": [436, 58] },
+    { "id": "p", "type": "external", "label": "Publish your package's or project's docs here.", "sublabel": "They stay in your repository.", "pos": [40, 130], "size": [436, 70] },
+    { "id": "prompt", "type": "database", "label": "Set up Nepal Dev Verse docs in this repository.", "sublabel": "Read …/docs/user-guide/set-up-with-an-agent.md and follow it.", "pos": [40, 212], "size": [436, 82] },
+    { "id": "copy", "type": "backend", "label": "Copy prompt", "pos": [40, 306], "size": [212, 58] },
+    { "id": "guide", "type": "backend", "label": "Read the guide →", "pos": [264, 306], "size": [212, 58] },
+    { "id": "s1", "type": "external", "label": "1 · Your agent sets up docs/", "pos": [40, 376], "size": [436, 58] },
+    { "id": "s2", "type": "external", "label": "2 · Your CI checks every change", "pos": [40, 446], "size": [436, 58] },
+    { "id": "s3", "type": "external", "label": "3 · A reviewed pull request publishes it", "pos": [40, 516], "size": [436, 58] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Phone screen · / (after Read it anywhere, before the Horizon)", "wraps": ["h", "p", "prompt", "copy", "guide", "s1", "s2", "s3"], "pad": 22 }
+  ]
+}

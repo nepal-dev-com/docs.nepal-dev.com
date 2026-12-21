@@ -1,0 +1,59 @@
+---
+title: "PRD — publish your docs"
+description: "What a maintainer needs to put a package's or project's documentation on this site from its own repository, without a fork or a submodule to maintain."
+---
+
+- **Status:** Current
+- **Last updated:** 2026-12-20
+- **Related ADRs:** [ADR-0050](../adr/ADR-0050-projects-keep-their-docs-in-their-own-repository-and-ci-proposes-them-here.mdx),
+  [ADR-0010](../adr/ADR-0010-projects-document-themselves-through-a-submodule.mdx),
+  [ADR-0024](../adr/ADR-0024-a-project-can-span-several-repositories.mdx)
+
+> Snapshot of the system as it stands today. Edit in place; never record what changed.
+
+## Problem
+
+A package's maintainer wants its documentation on this site and its source beside the code. Writing
+it inside this repository asks for a fork to keep current, a submodule pointing at that fork, and
+two commits in two repositories for every change. A contributor to the package cannot change code
+and docs in one pull request.
+
+## Goal
+
+- A project's pages are files in its own repository, changed in the same pull request as its code.
+- Nobody maintains a fork or a submodule of this site.
+- A docs error shows on the project's pull request, before it is merged.
+- Nothing reaches the site without the site maintainer's review.
+- Setting up takes one prompt to a coding agent, or one command.
+
+## Non-goals
+
+- Private documentation: a private project publishes nothing here (`AGENTS.md` §6.1).
+- Publishing without review, or a preview deployment of a sync pull request.
+- Building one project's pages without the rest of the site.
+
+## User stories
+
+| # | Story | Acceptance criteria |
+|---|---|---|
+| US-1 | As a **package maintainer**, I want **my agent to set the docs up from one prompt**, so that **I don't learn this site's layout first**. | - The home page and the User guide show a prompt naming `/docs/user-guide/set-up-with-an-agent.md`.<br />- That page's Markdown holds every step, and leaves each credential to me. |
+| US-2 | As a **package maintainer**, I want **one command that writes the guide, the skills and the workflow**, so that **my repository is ready**. | - `bun run project:init <project>` writes `docs/AGENTS.md`, `docs/.agent-skills/`, `docs/nepal-dev.json` and the workflow, and first pages when there are none.<br />- Run again, it refreshes them and leaves my pages alone. |
+| US-3 | As a **maintainer whose pages are already here**, I want **to take them home**, so that **I can drop the submodule**. | - `bun run project:pull <project>` copies the published pages and diagrams into `docs/`.<br />- It refuses to replace pages that differ unless forced. |
+| US-4 | As a **contributor to a package**, I want **to change code and docs in one pull request**, so that **I fork one repository**. | - The `check` job builds the site with my pages, with no secret, on a pull request from a fork.<br />- I need nothing from this site's repository. |
+| US-5 | As an **author**, I want **to see my pages in a browser as I save**, so that **I catch problems before a pull request**. | - `bun run project:preview <project>` mirrors `docs/` into a clone on every save, for `bun run dev`. |
+| US-6 | As the **site's maintainer**, I want **every project's change as a pull request**, so that **I review what is published**. | - A sync opens or updates one pull request per slug, on `sync/<slug>`, touching only that slug's two folders.<br />- Nothing merges by itself. |
+| US-7 | As the **site's maintainer**, I want **no credential of this repository outside the organisation**, so that **an outside repository cannot write here**. | - Outside repositories push to their own fork with their own deploy key.<br />- The App's key lives only in organisation repositories and my own. |
+
+## Rules and edge cases
+
+- The slug is agreed with the site's maintainer first; `docs` and the site's reserved names are refused.
+- The site's folders are a mirror: a page removed in the project is removed here.
+- A private repository, a symbolic link in the two folders, or a `docs/` without `content/` stops the sync.
+- In a project of several repositories each sync mirrors only what that repository owns (ADR-0024).
+- A correction made here by hand is overwritten by the next sync unless the project pulls it first.
+- When the pages already match, the sync does nothing.
+
+## Out of scope for now
+
+- A header link to the User guide: the home page section is the entry point.
+- A broker that would spare outside projects their fork and key (ADR-0050, option D).

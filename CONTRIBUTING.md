@@ -115,12 +115,14 @@ The details are in
 
 ## Document your package or project
 
-Your package or project documents itself from its own repository, through a git submodule of this
-one, in its own two folders: `content/<slug>/` and `diagrams/<slug>/`.
+Your package or project writes its docs in its own repository, in `docs/content/` and
+`docs/diagrams/`. Its CI proposes them here as a pull request (ADR-0050).
 
 1. Open a proposal issue to agree the slug with the maintainer.
-2. Add this repository as a submodule of yours.
-3. Follow [`PROJECT_AGENTS.md`](PROJECT_AGENTS.md).
+2. Follow [Publish your docs here](content/docs/user-guide/publish-your-docs.mdx).
+
+Don't open a pull request here that edits another project's `content/<slug>/` or `diagrams/<slug>/`:
+those folders are mirrors of that project's repository, so change them there.
 
 Public projects only, for now.
 

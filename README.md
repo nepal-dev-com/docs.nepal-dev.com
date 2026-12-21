@@ -136,10 +136,11 @@ together, with no preview. Other branches and forks get no deployment. The setti
 │   ├── components/      # header, search, docs and home components
 │   ├── lib/             # content loader, catalogue checks, SEO, search client; tests beside the code
 │   └── proxy.ts         # version redirects, Markdown versions of pages, the 404
-├── scripts/             # the search index sync
+├── scripts/             # the search index sync; project-docs.mjs, the commands and sync for projects' own docs
+├── project-kit/         # the workflow and AGENTS.md block written into a project that publishes here
 ├── assets/              # the nepal-dev.com logo as supplied
 ├── AGENTS.md            # the working agreement: read before contributing (CLAUDE.md imports it)
-├── PROJECT_AGENTS.md    # the guide for repositories that document themselves here
+├── PROJECT_AGENTS.md    # the guide for projects that publish here; copied into them as docs/AGENTS.md
 ├── .agent-skills/       # skills for AI agents: this project's own (nepal-dev-*) and trusted third-party ones
 ├── .github/             # issue forms, pull request template, CODEOWNERS, CI workflows, Dependabot
 ├── CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md
@@ -151,15 +152,21 @@ The full map, file by file, is in
 
 ## Document your package or project
 
-A package or project documents itself from its own repository. It includes this repository as a
-**git submodule** and writes into its own two folders, `content/<slug>/` and `diagrams/<slug>/`,
-keeping its User guide and its Maintainer guide docs current in the same change as its code
-([ADR-0010](content/docs/maintainer-guide/adr/ADR-0010-projects-document-themselves-through-a-submodule.mdx)).
+A package or project writes its docs in **its own repository**, in `docs/content/` and
+`docs/diagrams/`, in the same pull request as its code. Its CI checks them and proposes them here as
+a pull request, which the maintainer reviews and merges
+([ADR-0050](content/docs/maintainer-guide/adr/ADR-0050-projects-keep-their-docs-in-their-own-repository-and-ci-proposes-them-here.mdx)).
 
 1. Agree a slug with the maintainer: open a
    [proposal](https://github.com/nepal-dev-com/docs.nepal-dev.com/issues/new/choose).
-2. Add this repository as a submodule of yours.
-3. Follow [`PROJECT_AGENTS.md`](PROJECT_AGENTS.md), written for both people and AI agents.
+2. Clone this repository, run `bun install`, then `bun run project:init <path-to-your-project>`. It
+   writes the guide ([`PROJECT_AGENTS.md`](PROJECT_AGENTS.md), for people and AI agents), four
+   skills, the workflow and first pages into your repository.
+3. Follow the User guide, [Publish your docs here](content/docs/user-guide/publish-your-docs.mdx):
+   with an AI agent, by hand, or to bring home pages that are already published.
+
+`bun run project:preview <path-to-your-project>` mirrors your `docs/` into the clone, so
+`bun run dev` shows your pages as you save.
 
 Public projects only, for now. Nothing private goes into `content/`: every page there reaches the
 site, the search index and `llms.txt`.

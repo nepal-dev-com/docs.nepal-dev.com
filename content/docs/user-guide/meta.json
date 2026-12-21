@@ -1,0 +1,12 @@
+{
+  "title": "User guide",
+  "description": "How to publish a package's or project's docs on Nepal Dev Verse from its own repository",
+  "pages": [
+    "publish-your-docs",
+    "set-up-with-an-agent",
+    "set-up-by-hand",
+    "bring-existing-docs-home",
+    "preview-on-your-machine",
+    "how-publishing-works"
+  ]
+}

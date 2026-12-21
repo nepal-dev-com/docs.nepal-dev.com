@@ -16,6 +16,7 @@ import { MoonRows } from '@/components/home/moon-rows';
 import { HorizonFooter } from '@/components/horizon-footer';
 import { Terminal, type TerminalTab } from '@/components/home/terminal';
 import { AssistantActions } from '@/components/home/assistant-actions';
+import { AddYourPlanet } from '@/components/home/add-your-planet';
 import { Reveal } from '@/components/home/reveal';
 import { ZoomPage } from '@/components/zoom-page';
 
@@ -136,6 +137,10 @@ export default async function HomePage() {
                 </Reveal>
               )}
             </div>
+          </section>
+
+          <section className="section wrap" id="publish" aria-labelledby="publish-heading">
+            <AddYourPlanet siteUrl={siteUrl} />
           </section>
         </main>
       </ZoomPage>
