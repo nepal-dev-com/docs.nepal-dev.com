@@ -1,6 +1,9 @@
 export const skillsRoot = '.agent-skills';
 export const inHousePrefix = 'nepal-dev-';
 
+// Names the guides write that share the prefix and are no skill: the GitHub organisation, and a project's workflow and its environment (ADR-0050).
+const notSkills = new Set(['nepal-dev-com', 'nepal-dev-docs']);
+
 export interface AgentSkill {
   /** The skill's folder, from the repository root: `.agent-skills/nepal-dev-diagrams`. */
   path: string;
@@ -61,7 +64,7 @@ function missingSections(file: string, text: string, last: number): string[] {
 export function agentDocsProblems(docs: AgentDocs): string[] {
   const problems = [...missingSections('AGENTS.md', docs.agents, 12), ...missingSections('PROJECT_AGENTS.md', docs.project, 14)];
   // The lookahead leaves out the patterns the guides also write: `nepal-dev-*`, `nepal-dev-project-*`, `nepal-dev-<topic>`.
-  const routed = new Set(`${docs.agents}\n${docs.project}`.match(/nepal-dev-[a-z0-9]+(?:-[a-z0-9]+)*(?![a-z0-9-])/g) ?? []);
+  const routed = new Set((`${docs.agents}\n${docs.project}`.match(/nepal-dev-[a-z0-9]+(?:-[a-z0-9]+)*(?![a-z0-9-])/g) ?? []).filter((name) => !notSkills.has(name)));
   const inHouse = docs.skills.filter(isInHouse);
   const inHouseNames = new Set(inHouse.map((skill) => folderOf(skill.path)));
   const skillPaths = new Set(docs.skills.map((skill) => skill.path));

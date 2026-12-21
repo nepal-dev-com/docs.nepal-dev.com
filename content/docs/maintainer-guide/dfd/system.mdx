@@ -4,10 +4,11 @@ description: "The whole site as one data flow, from authoring through the build 
 ---
 
 - **Status:** Current
-- **Last updated:** 2026-11-14
+- **Last updated:** 2026-12-20
 - **Related ADRs:** ADR-0005, ADR-0010, ADR-0020, ADR-0013, ADR-0014, ADR-0016, [ADR-0041](../adr/ADR-0041-readers-are-counted-by-vercel-and-by-google-with-consent.mdx),
   [ADR-0042](../adr/ADR-0042-only-main-deploys-straight-to-production-on-vercel.mdx),
-  [ADR-0047](../adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx)
+  [ADR-0047](../adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx),
+  [ADR-0050](../adr/ADR-0050-projects-keep-their-docs-in-their-own-repository-and-ci-proposes-them-here.mdx)
 
 > Snapshot of the system as it stands today. Edit in place; never record what changed.
 > Conventions: `content/docs/maintainer-guide/dfd/index.mdx`. Levels balance — a child's flows match its parent's.
@@ -23,7 +24,7 @@ The whole site: authoring, checking, build, publishing and reading. No parent di
 ```mermaid
 flowchart LR
   Owner["Owner<br/>(author)"]
-  Consumer["Consuming repositories<br/>(submodule)"]
+  Project["Project repositories<br/>(docs/ and their own CI)"]
   Contributor["Contributors<br/>and Dependabot"]
   Reader["Reader"]
   Bot["LLM tools / crawlers"]
@@ -46,7 +47,7 @@ flowchart LR
   end
 
   Owner -->|"MDX pages"| D1
-  Consumer -->|"MDX pages in content/&lt;slug&gt;/,<br/>reviewed and committed by the owner"| D1
+  Project -->|"sync pull request: content/&lt;slug&gt;/<br/>and diagrams/&lt;slug&gt;/"| P0
   Contributor -->|"pull request"| P0
   P0 -->|"checks; the owner merges"| D1
   D1 -->|"main, full clone"| P1
@@ -72,7 +73,7 @@ flowchart LR
 | Entity | Role |
 |---|---|
 | Owner | Writes the content; reviews and commits every change; a push to `main` publishes (ADR-0042) |
-| Consuming repositories | The owner's project and package repositories, which include this one as a git submodule and write their own folder, `content/<slug>/` (ADR-0010) |
+| Project repositories | Packages' and projects' own repositories, in the organisation, the owner's account or anyone's. Each writes its pages in its own `docs/`; its CI builds them against this site and pushes the branch `sync/<slug>`, to this repository with the organisation's GitHub App or to its owner's fork with a deploy key (ADR-0050) |
 | Contributors and Dependabot | Open pull requests: people from a fork, and Dependabot with one grouped update a week for the Bun dependencies and the pinned actions (ADR-0047) |
 | Reader | Reads pages; searches from the browser, in the search dialog or the home page's hero field |
 | LLM tools / crawlers | Read the pages, the Markdown routes, `llms.txt` / `llms-full.txt`, `robots.txt` and `sitemap.xml` |
@@ -102,7 +103,7 @@ flowchart LR
 
 | Flow | Direction | Authorisation | Private content? |
 |---|---|---|---|
-| Pages from a consuming repository → `content/` | Submodule → repository | The owner's review and commit; agents there never commit (`PROJECT_AGENTS.md` §10) | Could carry a private project's text if written into its folder; the owner's review is the control, and `PROJECT_AGENTS.md` §2 forbids it |
+| Pages from a project repository → `content/` | A project's CI → a branch here or in a fork → pull request | The GitHub App (contents and pull requests on this repository, no bypass of `main`'s ruleset) or a fork's deploy key; the owner reviews and merges | Could carry a private project's text: the sync refuses a private repository, the build refuses a `catalog` that is not `public`, `PROJECT_AGENTS.md` §2 forbids it, and the owner's review is the control that holds |
 | Pull request → GitHub Actions | A fork or Dependabot → GitHub's runners | A read-only token and no secret (`pull_request`, never `pull_request_target`); the owner merges | No more than the repository holds, which is public. The runner cannot push, publish or reach Algolia (ADR-0047) |
 | `main` → Vercel build | GitHub → Vercel | Vercel's GitHub app; anyone who can push to `main` publishes | Would carry any page in `content/`. Other branches and forks get no deployment (ADR-0042) |
 | Records → Algolia | Vercel build → Algolia | `ALGOLIA_WRITE_KEY` | Would carry any page in `content/`. Each record also carries its scope `tag` and, for catalogue pages, `package`, `kind`, `ecosystem`, `track`, `line`, `channel` (ADR-0013) — public metadata about public pages |

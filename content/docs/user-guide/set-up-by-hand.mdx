@@ -1,0 +1,107 @@
+---
+title: Set up by hand
+description: The steps to set up Nepal Dev Verse docs in your repository yourself, and the credential your CI needs to propose your pages to the site.
+---
+
+The same setup an agent does, for a person. You need a slug agreed with the site's maintainer
+([Publish your docs here](./publish-your-docs.mdx)), Git, [Bun](https://bun.sh) and Node 18 or later.
+
+## 1. Clone this site
+
+```sh
+git clone https://github.com/nepal-dev-com/docs.nepal-dev.com.git
+cd docs.nepal-dev.com
+bun install
+```
+
+Keep this clone. The setup command, the [local preview](./preview-on-your-machine.mdx) and Archify,
+the diagram tool, all run from it.
+
+## 2. Write the kit into your repository
+
+From the clone, with the path to your repository:
+
+```sh
+bun run project:init ../lodestar --slug lodestar --kind package --ecosystem npm \
+  --repository-url https://github.com/example/lodestar
+```
+
+| Option | Means |
+|---|---|
+| `--slug` | Your slug. Needed the first time; afterwards it is read from `docs/nepal-dev.json`. |
+| `--kind` | `package` or `project`. Needed only when `docs/content/` is empty. |
+| `--ecosystem` | For a package: `npm`, `composer`, `pypi`, `go`, `cargo` or `other`. |
+| `--repository-url` | Your repository's address, for the catalogue. |
+| `--fork` | `owner/repository` of your fork of this site. Leave it out for the organisation's App. |
+| `--branch` | Your default branch, when it is not `main`. |
+| `--repository` | Your repository's id, in a project made of several repositories. |
+| `--ref` | The commit of this site whose actions your workflow uses. By default, the clone's current commit, which must be on this site's `main`. |
+
+It writes:
+
+- `docs/AGENTS.md` and `docs/.agent-skills/`: the guide and four skills, for people and AI agents;
+- `docs/nepal-dev.json`: your slug;
+- `.github/workflows/nepal-dev-docs.yml`: the check and the sync;
+- first pages in `docs/content/`, when there are none.
+
+It also prints a short block. Paste it into your repository's `AGENTS.md` or `CLAUDE.md`, if you use
+AI agents.
+
+Run the same command again at any time to refresh the guide, the skills and the workflow. It leaves
+your pages and `nepal-dev.json` alone.
+
+## 3. Write your pages
+
+Read `docs/AGENTS.md`. In short: fill in `docs/content/meta.json`, write the overview in
+`index.mdx`, the User guide in `user-guide/` and the Maintainer guide in `maintainer-guide/`, and give
+every page a `title` and a `description`. [Preview them](./preview-on-your-machine.mdx) as you go.
+
+## 4. The credential
+
+The `sync` job pushes a branch for this site to review. Which credential it uses depends on where
+your repository is. Either way, the secret goes in an **environment** of your repository named
+`nepal-dev-docs`, limited to your default branch, so that no other branch can read it.
+
+Create the environment first: your repository → *Settings* → *Environments* → *New environment* →
+`nepal-dev-docs`. Under *Deployment branches and tags*, choose *Selected branches and tags* and add
+your default branch.
+
+### A repository of nepal-dev-com, or the site maintainer's own
+
+The organisation has a GitHub App that can push a branch to this site and open a pull request, and
+nothing else. Ask the site's maintainer to add two secrets to your `nepal-dev-docs` environment:
+
+| Secret | Holds |
+|---|---|
+| `NEPAL_DEV_DOCS_APP_ID` | The App's ID |
+| `NEPAL_DEV_DOCS_APP_KEY` | The App's private key |
+
+The pull request then opens by itself.
+
+### Any other repository
+
+You use a fork of this site and a key that can write to that fork alone.
+
+1. **Fork** [nepal-dev-com/docs.nepal-dev.com](https://github.com/nepal-dev-com/docs.nepal-dev.com).
+   You never have to keep it up to date.
+2. **Make a key pair** with no passphrase:
+
+   ```sh
+   ssh-keygen -t ed25519 -N "" -C "nepal-dev-docs sync" -f nepal-dev-docs-key
+   ```
+
+3. **Give the fork the public half.** Your fork → *Settings* → *Deploy keys* → *Add deploy key*:
+   paste `nepal-dev-docs-key.pub` and tick *Allow write access*.
+4. **Give your repository the private half.** In the `nepal-dev-docs` environment, add the secret
+   `NEPAL_DEV_DOCS_DEPLOY_KEY` with the whole content of `nepal-dev-docs-key`.
+5. **Delete both key files** from your machine.
+6. Run `project:init` with `--fork <owner>/<repository>`, naming your fork.
+
+After each sync, the run's summary on GitHub holds an *Open or view the pull request* link. Click it
+once to open the pull request; later pushes update it.
+
+## 5. Merge
+
+Commit `docs/` and the workflow and open a pull request in your own repository. The `check` job
+builds this site with your pages. Once the change is on your default branch, the `sync` job proposes
+it here: see [How publishing works](./how-publishing-works.mdx).

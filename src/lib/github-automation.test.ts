@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkedRepository, ciProblems, dependabotProblems, workflowProblems } from './github-automation';
+import { actionProblems, checkedRepository, ciProblems, dependabotProblems, projectWorkflowProblems, workflowProblems } from './github-automation';
 
 const root = join(import.meta.dir, '..', '..');
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
@@ -230,5 +230,61 @@ describe('Dependabot (ADR-0047 decision 6)', () => {
     expect(dependabotProblems(dependabot.replace('default-days: 7', 'default-days: 3'))).toContainEqual(expect.stringContaining('bun has no cooldown'));
     expect(dependabotProblems(dependabot.replace('    cooldown:\n      default-days: 7\n', ''))).toContainEqual(expect.stringContaining('bun has no cooldown'));
     expect(dependabotProblems(dependabot.replace("    groups:\n      all:\n        patterns: ['*']\n", ''))).toContainEqual('dependabot.yml: bun is not grouped');
+  });
+});
+
+describe('the project docs actions and workflow templates (ADR-0050 decisions 3 to 5)', () => {
+  const actions = ['project-docs-check', 'project-docs-sync'].map((name) => `.github/actions/${name}/action.yml`);
+  const templates = ['project-kit/workflow-app.yml', 'project-kit/workflow-fork.yml'];
+  const pins = (text: string) => [...text.matchAll(/uses: ((?:actions|oven-sh)\/[\w-]+@[0-9a-f]{40})/g)].map((match) => match[1]);
+
+  test('the repository files have no problem', () => {
+    for (const file of actions) {
+      expect(actionProblems(file, read(file))).toEqual([]);
+    }
+    for (const file of templates) {
+      expect(projectWorkflowProblems(file, read(file))).toEqual([]);
+    }
+  });
+
+  test('they pin the same actions, Node and Bun as CI, which Dependabot moves', () => {
+    const ciFile = read('.github/workflows/ci.yml');
+    for (const file of [...actions, ...templates]) {
+      for (const pin of pins(read(file))) {
+        expect(ciFile).toContain(pin);
+      }
+    }
+    const check = read(actions[0]);
+    expect(check).toContain(`bun-version: ${/bun-version: (\S+)/.exec(ciFile)?.[1]}\n`);
+    expect(check).toContain(`node-version: ${/node-version: (\S+)/.exec(ciFile)?.[1]}\n`);
+  });
+
+  test('the check takes no input and the sync passes its keys through the environment', () => {
+    expect(read(actions[0])).not.toContain('inputs');
+    const sync = read(actions[1]);
+    expect(sync).toContain('NEPAL_DEV_DOCS_APP_KEY: ${{ inputs.app-key }}');
+    expect(sync).toContain('NEPAL_DEV_DOCS_DEPLOY_KEY: ${{ inputs.deploy-key }}');
+  });
+
+  test('an action that names a secret, publishes, floats or expands an input in a command is reported', () => {
+    const action = read(actions[1]);
+    expect(actionProblems('a.yml', action.replace('${{ inputs.app-key }}', '${{ secrets.KEY }}'))).toContainEqual(expect.stringContaining('reads no secret'));
+    expect(actionProblems('a.yml', action.replace('sync "$GITHUB_WORKSPACE"', 'sync "${{ inputs.fork }}"'))).toContainEqual(expect.stringContaining('through "env"'));
+    const check = read(actions[0]);
+    expect(actionProblems('a.yml', check.replace('bunx next build', 'bun run build'))).toContainEqual(expect.stringContaining('never publishes'));
+    expect(actionProblems('a.yml', check.replace(/checkout@[0-9a-f]{40}/, 'checkout@v7'))).toContainEqual(expect.stringContaining('not pinned'));
+    expect(actionProblems('a.yml', check.replace('        persist-credentials: false\n', ''))).toContainEqual(expect.stringContaining('persist-credentials'));
+    expect(actionProblems('a.yml', check.replace('using: composite', 'using: node24'))).toContainEqual(expect.stringContaining('composite'));
+  });
+
+  test('a template that widens permissions, gives check a secret or drops the environment is reported', () => {
+    const template = read(templates[0]);
+    const problems = (text: string) => projectWorkflowProblems('w.yml', text);
+    expect(problems(template.replace('contents: read', 'contents: write'))).toContainEqual(expect.stringContaining('permissions'));
+    expect(problems(template.replace('    timeout-minutes: 15\n', '    timeout-minutes: 15\n    env:\n      KEY: ${{ secrets.KEY }}\n'))).toContainEqual(expect.stringContaining('reads no secret'));
+    expect(problems(template.replace('    environment: nepal-dev-docs\n', ''))).toContainEqual(expect.stringContaining('environment'));
+    expect(problems(template.replace('pull_request:', 'pull_request_target:'))).toContainEqual(expect.stringContaining('pull_request_target'));
+    expect(problems(template.replace('project-docs-sync@__REF__', 'project-docs-sync@main'))).toContainEqual(expect.stringContaining('neither pinned'));
+    expect(problems(template.replace('    timeout-minutes: 10\n', ''))).toContainEqual(expect.stringContaining('timeout'));
   });
 });

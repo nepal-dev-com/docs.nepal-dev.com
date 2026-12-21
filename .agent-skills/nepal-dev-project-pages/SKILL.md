@@ -1,11 +1,11 @@
 ---
 name: nepal-dev-project-pages
-description: "For a consuming repository writing pages in the Nepal Dev Verse docs submodule: the two sets of docs (User guide for users, Maintainer guide for maintainers), which pages each holds, ADRs in an adr folder, when to update which, what search engines and share cards get, and what every page must do (checked against the code, frontmatter title and description, relative links, MDX format). Read before writing or editing any page of a project or package."
+description: "For a package or project writing its Nepal Dev Verse pages in its own repository, in docs/content/: the two sets of docs (User guide for users, Maintainer guide for maintainers), which pages each holds, ADRs in an adr folder, when to update which, what search engines and share cards get, and what every page must do (checked against the code, frontmatter title and description, relative links, MDX format). Read before writing or editing any page of a project or package."
 ---
 
 # nepal-dev-project-pages
 
-Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `PROJECT_AGENTS.md`. Links are relative to this file.
+Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `PROJECT_AGENTS.md`, which a project holds as `docs/AGENTS.md`. Links are relative to this file in the site's repository.
 
 ## First
 
@@ -27,7 +27,7 @@ track with nothing to say yet, such as a brand-new project. It is not a way to s
 ### 4.1 User guide: docs for users
 
 **Who:** people installing, calling or operating what you built, who have not read its source.
-**Where:** `content/<project-slug>/user-guide/`, inside the version line it describes (§5).
+**Where:** `docs/content/user-guide/`, inside the version line it describes (§5).
 
 | Page | What it holds | Suggested place |
 |---|---|---|
@@ -45,7 +45,7 @@ Everything here is checked against that version's code (§7).
 ### 4.2 Maintainer guide: docs for maintainers
 
 **Who:** people changing the code, reviewing it, releasing it or taking it over.
-**Where:** `content/<project-slug>/maintainer-guide/`. It has no version lines and describes the default
+**Where:** `docs/content/maintainer-guide/`. It has no version lines and describes the default
 branch as it stands.
 
 | Page or folder | What it holds |
@@ -61,8 +61,8 @@ branch as it stands.
 The names are suggestions, like those in §4.1, except `adr/`, which the sidebar looks for.
 
 **Start from the templates** in
-[`content/docs/maintainer-guide/_templates/`](../../content/docs/maintainer-guide/_templates/index.mdx): copy one into
-your own `maintainer-guide/` folder and fill it in. Each Mermaid fence in a template is bare, and only
+[`content/docs/maintainer-guide/_templates/`](../../content/docs/maintainer-guide/_templates/index.mdx)
+of the site's repository: copy one into your own `maintainer-guide/` folder and fill it in. Each Mermaid fence in a template is bare, and only
 that folder is allowed to do so: once copied, each one needs its `<Diagram>` and Archify view (§8).
 Each template's `description` is a placeholder, and the build can't tell: replace it with your own.
 
@@ -134,15 +134,15 @@ nothing here promises a ranking.
 
 ## What every page must do (`PROJECT_AGENTS.md` §7)
 
-These are this site's content invariants (`AGENTS.md` §6):
+These are the site's content invariants (its `AGENTS.md` §6):
 
 1. **Checked against the code.** Install commands, signatures, options, defaults and supported
    versions are read from your repository's source and manifest, never written from memory.
 2. **States the version it documents.** A line's `version` does this for every page in it (§5.1).
 3. **Examples run** against that version, with invented values.
-4. **Readable as Markdown.** Plain Markdown and the MDX components registered in
-   `src/components/mdx.tsx` only: Fumadocs' defaults and `<Diagram>`. Another component is a
-   site change (§3). Every diagram's Markdown is its Mermaid.
+4. **Readable as Markdown.** Plain Markdown and the MDX components the site registers (in its
+   `src/components/mdx.tsx`) only: Fumadocs' defaults and `<Diagram>`. Another component is a
+   change to the site (§3). Every diagram's Markdown is its Mermaid.
 
 Format:
 

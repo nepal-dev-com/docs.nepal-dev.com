@@ -1,0 +1,71 @@
+---
+title: "Sequence — a project's docs reach the site"
+description: "From a pull request in a project's repository to the published page: the check, the sync branch, the review and the Vercel build."
+---
+
+- **Status:** Current
+- **Last updated:** 2026-12-20
+- **Related ADRs:** [ADR-0050](../adr/ADR-0050-projects-keep-their-docs-in-their-own-repository-and-ci-proposes-them-here.mdx),
+  [ADR-0042](../adr/ADR-0042-only-main-deploys-straight-to-production-on-vercel.mdx),
+  [ADR-0047](../adr/ADR-0047-github-checks-every-pull-request-and-dependabot-proposes-the-updates.mdx)
+
+> Snapshot of the system as it stands today. Edit in place; never record what changed.
+
+## Trigger
+
+A pull request in a project's repository touches `docs/`, and is later merged to its default
+branch. The project carries `.github/workflows/nepal-dev-docs.yml`, `docs/nepal-dev.json`, and a
+credential in its `nepal-dev-docs` environment: the organisation's GitHub App, or a deploy key on its
+owner's fork of this repository.
+
+## Diagram
+
+<Diagram src="/diagrams/docs/project-docs-sync.html" title="A project's docs reach the site">
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor C as Contributor
+  participant P as Project repository
+  participant K as check job
+  participant S as sync job
+  participant D as Docs repository
+  actor O as Site maintainer
+  participant V as Vercel
+
+  C->>P: pull request with code and docs/
+  P->>K: pull_request, no secret
+  K->>D: check out main, mirror docs/ into it, bunx next build
+  K-->>P: pass or fail, naming the file
+  C->>P: merge to the default branch
+  P->>S: push, in the nepal-dev-docs environment
+  S->>D: clone main, mirror docs/ into content/slug and diagrams/slug
+  S->>D: push sync/slug (App token, or deploy key to a fork)
+  S->>D: open or update the pull request (App), or print its link (fork)
+  O->>D: review and merge, once ci.yml passes
+  D->>V: push to main
+  V-->>O: site and search index published
+```
+
+</Diagram>
+
+## Failure paths
+
+| Step | Failure | Behaviour | Recovery |
+|---|---|---|---|
+| 3 | A page has no `description`, a broken `catalog`, a diagram without its pair | `check` fails and names the file | Fix the page in the same pull request |
+| 6 | The repository is private | `sync` stops before cloning anything | A private project publishes nothing here |
+| 6 | No credential: the secret is missing, or the branch is not allowed by the environment | `sync` stops, naming the two pairs of inputs it accepts | Add the secret to the `nepal-dev-docs` environment |
+| 7 | A bad or reserved slug, a symbolic link, no `docs/content/` | `sync` stops, naming the problem; nothing is pushed | Fix `docs/` |
+| 7 | The pages already match `main` | `sync` ends without a branch or a pull request | None needed |
+| 8 | The push is refused: the App is not installed, or the deploy key has no write access | `sync` fails; nothing changed here | Fix the installation or the key |
+| 9 | GitHub refuses the pull request | `sync` fails with the status only; the branch is pushed | Open the pull request by hand from `sync/<slug>` |
+| 10 | A check fails here | The pull request cannot merge | Fix the pages in the project; its next sync updates the pull request |
+| 10 | The maintainer does not merge | Nothing is published | The pages stay in the project until reviewed |
+
+## Post-conditions
+
+`content/<slug>/` and `diagrams/<slug>/` on `main` equal the project's `docs/content/` and
+`docs/diagrams/` at the synced commit, for the files that repository owns. Vercel has published the
+site and the search index from that `main` ([Build and search sync](./build-and-search-sync.mdx)).
+No credential of this repository was used outside the organisation or the maintainer's account.

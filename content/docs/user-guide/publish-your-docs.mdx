@@ -1,0 +1,49 @@
+---
+title: Publish your docs here
+description: Put a package's or project's documentation on Nepal Dev Verse. The pages stay in your own repository, and a reviewed pull request publishes them.
+---
+
+Nepal Dev Verse publishes the documentation of packages and projects by Nepalese developers. Your
+pages are written in **your own repository**, beside the code, in a `docs/` folder. Your CI checks
+them on every pull request and proposes them to this site when they are merged.
+
+## What you get
+
+- An address of your own, `/<slug>`, with a User guide and a Maintainer guide.
+- Version lines for a package: `dev`, the latest release and older ones.
+- Search, share images, `llms.txt` and a Markdown copy of every page, with nothing to configure.
+- One pull request for code and docs. A contributor never has to touch this site's repository.
+
+## What it asks
+
+- **The project is public.** Everything in `docs/content/` and `docs/diagrams/` is published, and
+  published is permanent. A private repository cannot sync.
+- **Your pages are licensed** [CC BY 4.0](https://github.com/nepal-dev-com/docs.nepal-dev.com/blob/main/LICENSE-CONTENT),
+  and the code examples in them MIT.
+- **A slug agreed with the site's maintainer**, [@puncoz](https://github.com/puncoz). Open an issue at
+  [nepal-dev-com/docs.nepal-dev.com](https://github.com/nepal-dev-com/docs.nepal-dev.com/issues)
+  naming your repository and the slug you would like.
+- **A clone of this site on your machine**, for the setup command, the local preview and diagrams.
+
+## The folder in your repository
+
+```
+docs/
+├── AGENTS.md          # the guide for people and AI agents (a copy)
+├── nepal-dev.json     # { "slug": "<slug>" }
+├── .agent-skills/     # four skills the guide points to (copies)
+├── content/           # your pages, published at /<slug>
+└── diagrams/          # your diagrams
+```
+
+Only `content/` and `diagrams/` are published.
+
+## Where to go next
+
+| You want to | Read |
+|---|---|
+| Let an AI agent set it up | [Set up with an agent](./set-up-with-an-agent.mdx) |
+| Set it up yourself, or create the credentials | [Set up by hand](./set-up-by-hand.mdx) |
+| Move docs that are already on this site into your repository | [Bring existing docs home](./bring-existing-docs-home.mdx) |
+| See your pages in a browser before anyone else does | [Preview on your machine](./preview-on-your-machine.mdx) |
+| Know what happens after you merge | [How publishing works](./how-publishing-works.mdx) |

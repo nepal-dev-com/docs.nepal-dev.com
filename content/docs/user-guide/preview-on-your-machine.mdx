@@ -1,0 +1,69 @@
+---
+title: Preview on your machine
+description: Run Nepal Dev Verse on your own machine with your repository's docs folder mirrored in, and see your pages in the browser as you save.
+---
+
+Your pages are plain files, and this site is what turns them into pages. To see them as readers
+will, run the site from a clone with your `docs/` mirrored into it.
+
+## Once
+
+```sh
+git clone https://github.com/nepal-dev-com/docs.nepal-dev.com.git
+cd docs.nepal-dev.com
+bun install
+```
+
+Node 26 and [Bun](https://bun.sh) are what the site is built with.
+
+## Every time
+
+Two terminals, both in the clone. In the first, with the path to your repository:
+
+```sh
+bun run project:preview ../lodestar
+```
+
+It copies your `docs/content/` and `docs/diagrams/` into the clone, then copies again on every save.
+In the second:
+
+```sh
+bun run dev
+```
+
+Open `http://localhost:3000/lodestar`, with your own slug. Saving a page in your repository reloads
+it in the browser.
+
+## Check what CI will check
+
+Mirror once, without watching, then build:
+
+```sh
+bun run project:preview ../lodestar --once
+bunx next build
+```
+
+This is the build the `check` job runs on your pull request. It names the file for every problem: a
+missing `description`, a broken catalogue entry, a diagram without its pair.
+
+Never run `bun run build` here: it also writes to the live search index, and refuses to without the
+site's keys.
+
+## The clone afterwards
+
+A preview leaves your pages in the clone as uncommitted changes. Never commit them there: they reach
+the site through your own repository's sync. Before you update the clone, throw them away:
+
+```sh
+git restore content diagrams
+git clean -fd content diagrams
+git pull
+```
+
+Those two commands delete every uncommitted change in the clone's `content/` and `diagrams/`. Your
+repository is untouched.
+
+## Diagrams
+
+Archify, the tool that draws a diagram's interactive view, is run from this clone too. The steps are
+in `docs/.agent-skills/nepal-dev-diagrams/SKILL.md` in your repository.

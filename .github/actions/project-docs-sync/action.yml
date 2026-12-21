@@ -1,0 +1,32 @@
+# Mirrors a project's docs/ onto this site's main, on the branch sync/<slug>, and pushes it (ADR-0050 decisions 3 and 5).
+# The credential is the caller's: this repository's own workflows hold none (ADR-0047).
+name: Nepal Dev Verse docs sync
+description: Pushes the calling repository's docs/ as the branch sync/<slug>, and opens the pull request or links to it.
+
+inputs:
+  # A repository of nepal-dev-com, or the maintainer's own: the organisation's GitHub App.
+  app-id:
+    description: The ID of the nepal-dev-com docs sync GitHub App.
+    required: false
+  app-key:
+    description: That App's private key.
+    required: false
+  # Anyone else: their fork of docs.nepal-dev.com and a write deploy key on it.
+  fork:
+    description: The caller's fork of docs.nepal-dev.com, as owner/repository.
+    required: false
+  deploy-key:
+    description: The private half of a write deploy key on that fork.
+    required: false
+
+runs:
+  using: composite
+  steps:
+    # Through the environment, never the command line, so neither key is printed or expanded by the shell.
+    - shell: bash
+      env:
+        NEPAL_DEV_DOCS_APP_ID: ${{ inputs.app-id }}
+        NEPAL_DEV_DOCS_APP_KEY: ${{ inputs.app-key }}
+        NEPAL_DEV_DOCS_FORK: ${{ inputs.fork }}
+        NEPAL_DEV_DOCS_DEPLOY_KEY: ${{ inputs.deploy-key }}
+      run: node "$GITHUB_ACTION_PATH/../../../scripts/project-docs.mjs" sync "$GITHUB_WORKSPACE"

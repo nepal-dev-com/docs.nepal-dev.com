@@ -996,6 +996,89 @@
   transform: translateX(3px);
 }
 
+/* Add your planet (ADR-0050 decision 10) */
+
+.home .publish {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 24px 48px;
+}
+
+.home .publish-prompt {
+  display: grid;
+  gap: 16px;
+  order: 2;
+  min-width: 0;
+}
+
+.home .publish-text {
+  min-height: 0;
+  color: var(--home-ink);
+  overflow-wrap: anywhere;
+}
+
+.home .publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.home .publish-actions .assist-link {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.home .publish-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: 500 14px var(--home-font-text);
+  color: var(--home-ink);
+  background: var(--home-panel);
+  border: 1px solid var(--home-line-2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.home .publish-copy:hover {
+  border-color: color-mix(in srgb, var(--home-accent) 55%, var(--home-line-2));
+}
+
+.home .publish-copy svg {
+  width: 16px;
+  height: 16px;
+  color: var(--home-muted);
+}
+
+.home .publish-steps {
+  order: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: publish;
+  border-top: 1px solid var(--home-line);
+}
+
+.home .publish-steps li {
+  display: grid;
+  grid-template-columns: 2ch 1fr;
+  gap: 16px;
+  padding: 18px 4px;
+  counter-increment: publish;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.home .publish-steps li::before {
+  content: counter(publish);
+  font: 500 14px / 1.7 var(--home-font-data);
+  color: var(--home-faint);
+}
+
 /* Out of orbit: the 404 (ADR-0017 decision 11) */
 
 .home .lost {
@@ -1093,6 +1176,7 @@
   .home .planet,
   .home .planet-moons,
   .home .bar,
+  .home .publish-copy,
   .home .assist-link svg {
     transition: none;
   }
@@ -1142,8 +1226,14 @@
   }
 
   .home .sides,
-  .home .anywhere {
+  .home .anywhere,
+  .home .publish {
     grid-template-columns: 1fr;
+  }
+
+  .home .publish-prompt,
+  .home .publish-steps {
+    order: 0;
   }
 
   .home .terminator {

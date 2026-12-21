@@ -53,12 +53,15 @@ This site is one project among them: **Nepal Dev Verse Docs**, slug `docs`, at `
 decisions and design documents are its Maintainer guide, `content/docs/maintainer-guide/`, published at
 `/docs/maintainer-guide` (§8).
 
-- **Consumed as a git submodule.** The owner's project and package repositories include this
-  repository as a submodule and write their own pages into it, each in its own folders
-  `content/<project-slug>/` and `diagrams/<project-slug>/`, keeping both its User guide and its Maintainer guide
-  docs current. Their guide is [`PROJECT_AGENTS.md`](PROJECT_AGENTS.md)
-  ([ADR-0010](content/docs/maintainer-guide/adr/ADR-0010-projects-document-themselves-through-a-submodule.mdx)).
-  If you are working here from a consuming repository, read that first.
+- **Projects write their docs in their own repository.** A package or project keeps its pages in
+  its own `docs/content/` and `docs/diagrams/`. Its CI checks them and proposes them here as a pull
+  request on the branch `sync/<project-slug>`, which mirrors them into `content/<project-slug>/` and
+  `diagrams/<project-slug>/`
+  ([ADR-0050](content/docs/maintainer-guide/adr/ADR-0050-projects-keep-their-docs-in-their-own-repository-and-ci-proposes-them-here.mdx)).
+  Those two folders are a mirror: don't edit them by hand, except for an urgent correction by the
+  owner. The guide for projects is [`PROJECT_AGENTS.md`](PROJECT_AGENTS.md), which
+  `bun run project:init` copies into a project with its skills and workflow. If you are working in a
+  project's repository, read its `docs/AGENTS.md` first.
 - The overview and getting started are in [`README.md`](README.md). The map of this site's
   maintainer documentation is
   [`content/docs/maintainer-guide/index.mdx`](content/docs/maintainer-guide/index.mdx).
@@ -148,7 +151,8 @@ Unclear which side the change falls on? It needs an ADR.
   index (§5). Verify with `bunx next build` instead. A push to `main` publishes the site and the
   index on Vercel (ADR-0042), so it is the owner's alone; never run `vercel` or `vercel --prod`.
   GitHub Actions only checks: no workflow publishes, reads a secret, or uses `pull_request_target`,
-  and every action is pinned to a commit SHA (ADR-0047). They run on pull
+  and every action is pinned to a commit SHA (ADR-0047). The two actions in `.github/actions/` run
+  in projects' repositories, with the credential their caller passes (ADR-0050). They run on pull
   requests to `main`, in the site's own repository only, never in a fork (ADR-0049).
 - **Use the skills — they do not outrank this file.** See §12.
 - **Never guess — ask.** See §4.
@@ -219,6 +223,9 @@ it before looking for where something lives, or touching config, dependencies, r
 | Type check | `bun run types:check` — `next typegen`, then `tsc --noEmit` for the site and for `tsconfig.test.json` |
 | Lint | `bun run lint` |
 | Add a dependency | `bun add <pkg>` — **an approved ADR and the owner's yes first; then the agent runs it** (§3) |
+| Set up or refresh a project's `docs/` kit | `bun run project:init <path-to-project>` (ADR-0050) |
+| Bring a project's published pages into its `docs/` | `bun run project:pull <path-to-project>` |
+| Mirror a project's `docs/` into this clone for `bun run dev` | `bun run project:preview <path-to-project>`; `--once` mirrors and stops. Never commit the mirrored files |
 
 `bun run build` reads `.env.local` (on Vercel, the Production environment) and writes to the live
 search index with `ALGOLIA_WRITE_KEY`; never run it to verify a change. Run `bun run lint`,
@@ -351,18 +358,21 @@ owner, not into the maintainer documentation**, until they are fixed: those page
 ```
 .
 ├── AGENTS.md, CLAUDE.md   # this working agreement; CLAUDE.md imports it
-├── PROJECT_AGENTS.md      # guide for repositories that include this one as a git submodule (§1)
+├── PROJECT_AGENTS.md      # guide for projects that publish here from their own repository; copied into them (§1)
+├── project-kit/           # what `project:init` writes into a project: the workflow templates, the AGENTS.md block (ADR-0050)
 ├── .agent-skills/         # every skill: nepal-dev-* (this project's own), vendored, installed; INDEX.md (§12)
 ├── .claude/skills/, .agents/skills/   # links into .agent-skills/, nothing else (ADR-0045)
 ├── README.md, PRODUCT.md, DESIGN.md   # overview; product truth and visual system (not published, §8)
 ├── CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md   # for people on GitHub; they add no rule (ADR-0046)
-├── .github/               # issue forms, PR template, CODEOWNERS; workflows/ (checks only) and dependabot.yml (ADR-0047, ADR-0049)
+├── .github/               # issue forms, PR template, CODEOWNERS; workflows/ (checks only) and dependabot.yml (ADR-0047, ADR-0049);
+│                          #   actions/ (project-docs-check, project-docs-sync: run in projects' repositories, ADR-0050)
 ├── LICENSE, LICENSE-CONTENT   # MIT for code; CC BY 4.0 for content/ and diagrams/ (ADR-0046)
 ├── content/               # PUBLISHED: every page readers see; one folder per entry, at /<slug>
 │   └── docs/maintainer-guide/     # this site's own decisions (adr/) and design documents
 ├── diagrams/              # Archify diagrams, one pair each; the HTML is PUBLISHED
 ├── src/                   # app/ (routes), components/, lib/; tests beside the code
-├── scripts/               # sync-content.ts (publishes the search index), require-full-history.sh
+├── scripts/               # sync-content.ts (publishes the search index), require-full-history.sh,
+│                          #   project-docs.mjs (project:init, project:pull, project:preview, and the mirror and sync the actions run)
 └── vercel.json, next.config.mjs, .env.example, tsconfig*.json, eslint.config.mjs
 ```
 
@@ -383,7 +393,8 @@ covers.** The rows are binding (ADR-0045). The skills are in `.agent-skills/<nam
 | add or edit a page under `content/`, or finish any implementation | `nepal-dev-docs-duties` |
 | write or change a diagram, a flow or a wireframe, or touch `diagrams/` | `nepal-dev-diagrams` |
 | touch a secret, an env var, a route handler, a third party, input, logging, or a page's privacy | `nepal-dev-security-check` |
-| work here from a consuming repository | [`PROJECT_AGENTS.md`](PROJECT_AGENTS.md), and the `nepal-dev-project-*` skills it names |
+| work in a project's repository, on its `docs/` | its `docs/AGENTS.md` (this repository's [`PROJECT_AGENTS.md`](PROJECT_AGENTS.md)), and the `nepal-dev-project-*` skills it names |
+| change `PROJECT_AGENTS.md`, a `nepal-dev-project-*` skill, `project-kit/`, `scripts/project-docs.mjs` or `.github/actions/` | `nepal-dev-security-check`; they are copied into, or run in, other people's repositories (ADR-0050) |
 
 A typo or copy fix that touches none of these needs none of them. After a long conversation is
 summarised, read the skill again before relying on it.
@@ -508,3 +519,11 @@ change.
 
 **Report what you dropped.** When a rule above cuts a skill's workflow short, say which skill,
 which step, and which rule overrode it.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

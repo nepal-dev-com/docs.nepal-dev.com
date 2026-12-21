@@ -8,7 +8,7 @@ paths:
 
 # nepal-dev-diagrams
 
-Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `AGENTS.md` in the first part, and in the second part of `PROJECT_AGENTS.md`. Links are relative to this file.
+Part of this repository's working agreement (ADR-0045): as binding as `AGENTS.md`, which holds the rules every task needs. The text below is the depth of the sections named in each heading; a `§N` in it is a section of `AGENTS.md` in the first part, and in the second part of `PROJECT_AGENTS.md`, which a project holds as `docs/AGENTS.md`. The first part is for work on the site; a project follows the second. Links are relative to this file in the site's repository.
 
 ## First
 
@@ -85,7 +85,7 @@ screen wireframes are all diagrams.
 
 | Version | Where it shows | Lives in |
 |---|---|---|
-| **Archify** | On the page: the interactive view readers see | `diagrams/<project-slug>/<slug>.html`, with its source `<slug>.json` |
+| **Archify** | On the page: the interactive view readers see | `docs/diagrams/<name>.html` in your repository, with its source `<name>.json` |
 | **Mermaid** | Copy Markdown, `/<page>.md`, `llms-full.txt`, GitHub | A fence inside the page's `<Diagram>` |
 
 Both show the same thing, and **both change in the same change**. A Mermaid fence alone, or an
@@ -93,27 +93,29 @@ Archify file alone, fails the build.
 
 ### 8.1 Steps
 
-Archify is the skill in this repository at `.claude/skills/archify`. Its schemas are in
-`.claude/skills/archify/schemas/`. Run everything from the submodule root.
+Archify is run from a clone of the site, `nepal-dev-com/docs.nepal-dev.com`, called `<site>` below
+(`PROJECT_AGENTS.md` §11): the skill is at `<site>/.claude/skills/archify`, and its schemas in
+`<site>/.claude/skills/archify/schemas/`. It needs Node 18 or later and installs nothing. Use that
+copy, at the version the site is tested against; don't install another.
 
 1. **Write the Mermaid** for the diagram.
 2. **Write the Archify candidate**, showing the same nodes and links, in a working folder under
-   `.archify/` (gitignored). Use the type that fits: `architecture`, `workflow`, `sequence`,
+   `<site>/.archify/` (gitignored there), so no working file lands in your repository. Use the type that fits: `architecture`, `workflow`, `sequence`,
    `dataflow`, `lifecycle`, `erd`, `class`, `tree`, `timeline` or `waterfall`. Use Archify's classic
    style: no `visual_preset`.
 3. **Deliver and check it**, without the browser gate:
 
    ```sh
-   node .claude/skills/archify/bin/archify.mjs deliver <type> <candidate.json> <output.html> --quality showcase --json
-   node .claude/skills/archify/bin/archify.mjs check <output.html> --require-provenance
+   node <site>/.claude/skills/archify/bin/archify.mjs deliver <type> <candidate.json> <output.html> --quality showcase --json
+   node <site>/.claude/skills/archify/bin/archify.mjs check <output.html> --require-provenance
    ```
 
    Don't run `finalize`, `browser-check` or `visual-check`, whatever the skill's own steps say: they
    launch Chrome. Run them only if the owner asks. Never upgrade Archify; tell the owner when it
    reports an update.
 4. **Publish the pair**: copy the candidate and the checked HTML, byte for byte, to
-   `diagrams/<project-slug>/<slug>.json` and `<slug>.html`. The `<slug>` is lowercase letters,
-   digits and hyphens. Never copy a `*.delivery*.json` receipt or any other working file: they hold
+   `docs/diagrams/<name>.json` and `<name>.html` in your repository. The `<name>` is lowercase
+   letters, digits and hyphens. Never copy a `*.delivery*.json` receipt or any other working file: they hold
    local paths.
 5. **Then embed it in the page**, with the Mermaid fence and nothing else inside the `<Diagram>`:
 
@@ -128,8 +130,12 @@ Archify is the skill in this repository at `.claude/skills/archify`. Its schemas
    </Diagram>
    ````
 
-Keep that order. If a running `next dev` sees a page before its diagram's files exist, it fails on
-every page until it next reloads the content. Saving a page usually clears it; if not, restart it.
+The `src` is the diagram's address on the site, with your slug: `docs/diagrams/request-flow.html`
+is `/diagrams/<project-slug>/request-flow.html`.
+
+Keep that order. If a running `next dev` in the clone sees a page before its diagram's files exist,
+it fails on every page until it next reloads the content. Saving a page usually clears it; if not,
+restart it.
 
 The site does the rest: the frame fits the diagram, follows the site's theme, starts Live, and
 shows only the diagram and its controls.
@@ -147,8 +153,8 @@ The build fails, naming the page or file, on:
 
 - a Mermaid fence outside a `<Diagram>`;
 - a `<Diagram>` without a plain `src` and `title`, or without exactly one Mermaid fence;
-- a `src` outside `/diagrams/<project-slug>/<slug>.html`, or without its file;
+- a `src` outside `/diagrams/<project-slug>/<name>.html`, or without its file;
 - an HTML without its JSON, a JSON without its HTML, or an HTML no page uses;
-- anything else in `diagrams/`, anything in `public/diagrams/`, and a receipt.
+- anything else in `docs/diagrams/`, and a receipt.
 
-A diagram of anything private never goes in `diagrams/`: its HTML is published.
+A diagram of anything private never goes in `docs/diagrams/`: its HTML is published.

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkDiagrams, diagramSize, diagramSrcs, embedSrcProblem, isPresentRequest, reportedHeight } from './diagrams';
-import { diagramsPlugin } from './diagrams-plugin';
+import { diagramsPlugin, listFiles } from './diagrams-plugin';
 
 describe('embedSrcProblem', () => {
   test('allows /diagrams/<project-slug>/<slug>.html', () => {
@@ -180,6 +180,14 @@ describe('diagramsPlugin', () => {
     write('diagrams/docs/a.delivery.json');
     write('content/docs/b.mdx', page.replace('a.html', 'b.html'));
     expect(run).toThrow(/a\.delivery\.json[\s\S]*no page uses it[\s\S]*no file at diagrams\/docs\/b\.html/);
+  });
+
+  test('lists files in the same order on every file system', () => {
+    for (const name of ['c.json', 'a.html', 'b.delivery.json', 'a.json']) {
+      write(`diagrams/docs/${name}`);
+    }
+    write('diagrams/app/z.json');
+    expect(listFiles(join(root, 'diagrams'))).toEqual(['app/z.json', 'docs/a.html', 'docs/a.json', 'docs/b.delivery.json', 'docs/c.json']);
   });
 });
 

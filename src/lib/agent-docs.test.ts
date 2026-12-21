@@ -95,6 +95,12 @@ describe('the working agreement and its skills (ADR-0045 decision 14)', () => {
     expect(agentDocsProblems(docs)).toEqual([]);
   });
 
+  test('the organisation and a project\'s workflow share the prefix and are not taken for skills', () => {
+    const docs = sample();
+    docs.project += '\nThe site is `nepal-dev-com/docs.nepal-dev.com`; the workflow is `nepal-dev-docs.yml`, in the `nepal-dev-docs` environment.';
+    expect(agentDocsProblems(docs)).toEqual([]);
+  });
+
   test('an in-house skill needs a matching name and a description', () => {
     const docs = sample();
     docs.skills[0] = { path: '.agent-skills/nepal-dev-diagrams', name: 'diagrams' };
