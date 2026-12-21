@@ -93,9 +93,9 @@ export function actionProblems(file: string, text: string): string[] {
 export function projectWorkflowProblems(file: string, text: string): string[] {
   const problems: string[] = [];
   const code = withoutComments(text);
-  const own = new RegExp(`^${checkedRepository.replace(/\./g, '\\.')}/\\.github/actions/project-docs-(?:check|sync)@__REF__$`);
+  const own = new Set(['check', 'sync'].map((name) => `${checkedRepository}/.github/actions/project-docs-${name}@__REF__`));
   for (const match of code.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)) {
-    if (!pinned.test(match[1]) && !own.test(match[1])) {
+    if (!pinned.test(match[1]) && !own.has(match[1])) {
       problems.push(`${file}: ${match[1]} is neither pinned to a full commit SHA nor one of this repository's actions at __REF__`);
     }
   }
